@@ -7,6 +7,7 @@ import arrow.core.raise.either
 import arrow.core.right
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.plus
+import no.elhub.auth.common.structuredata.meteringpoints.AccessType.OWNED
 import no.elhub.auth.common.structuredata.organisations.PartyStatus
 import no.elhub.auth.common.structuredata.organisations.PartyType
 import no.elhub.auth.v0.features.businessprocesses.BusinessProcessError
@@ -23,9 +24,6 @@ import no.elhub.auth.v0.features.businessprocesses.moveinandchangeofbalancesuppl
 import no.elhub.auth.v0.features.businessprocesses.moveinandchangeofbalancesupplier.domain.toMoveInAndChangeOfBalanceSupplierBusinessModel
 import no.elhub.auth.v0.features.businessprocesses.moveinandchangeofbalancesupplier.domain.toRequestCommand
 import no.elhub.auth.v0.features.businessprocesses.structuredata.common.ClientError
-import no.elhub.auth.v0.features.businessprocesses.structuredata.endusers.CurrentEndUserNotFoundException
-import no.elhub.auth.v0.features.businessprocesses.structuredata.endusers.EndUserLookupException
-import no.elhub.auth.v0.features.businessprocesses.structuredata.endusers.EndUsersService
 import no.elhub.auth.v0.features.businessprocesses.structuredata.meteringpoints.MeteringPointsService
 import no.elhub.auth.v0.features.businessprocesses.structuredata.organisations.OrganisationsService
 import no.elhub.auth.v0.features.common.CreateScopeData
@@ -56,7 +54,6 @@ private fun moveInRequestValidTo() = todayOslo().plus(DatePeriod(days = MOVE_IN_
 private fun moveInGrantValidTo() = todayOslo().plus(DatePeriod(years = MOVE_IN_GRANT_VALID_YEARS))
 
 class MoveInAndChangeOfBalanceSupplierBusinessHandler(
-    private val endUsersService: EndUsersService,
     private val organisationsService: OrganisationsService,
     private val meteringPointsService: MeteringPointsService,
     private val stromprisService: StromprisService,
@@ -177,8 +174,9 @@ class MoveInAndChangeOfBalanceSupplierBusinessHandler(
             return MoveInAndChangeOfBalanceSupplierValidationError.MissingRequestedFrom.left()
         }
 
-        val meteringPoint = meteringPointsService.getMeteringPointById(
+        val meteringPoint = meteringPointsService.getMeteringPointByIdAndElhubInternalId(
             meteringPointId = model.requestedForMeteringPointId,
+            elhubInternalId = model.requestedFrom.id
         ).mapLeft { err ->
             return when (err) {
                 ClientError.NotFound -> MoveInAndChangeOfBalanceSupplierValidationError.MeteringPointNotFound.left()
@@ -190,21 +188,7 @@ class MoveInAndChangeOfBalanceSupplierBusinessHandler(
             }
         }.getOrElse { return MoveInAndChangeOfBalanceSupplierValidationError.MeteringPointNotFound.left() }
 
-        val endUserResponse = try {
-            endUsersService.getEndUserByMeteringPointId(meteringPointId = model.requestedForMeteringPointId)
-        } catch (error: EndUserLookupException) {
-            when (error) {
-                is CurrentEndUserNotFoundException -> null
-                else -> return MoveInAndChangeOfBalanceSupplierValidationError.UnexpectedError.left()
-            }
-        }
-        val currentEndUserId = endUserResponse?.let { response ->
-            response.data.attributes?.endUserId
-                ?.takeIf { it.isNotBlank() }
-                ?: return MoveInAndChangeOfBalanceSupplierValidationError.UnexpectedError.left()
-        }
-
-        if (currentEndUserId == model.requestedFrom.id) {
+        if (meteringPoint.data.relationships.endUser != null && meteringPoint.data.attributes?.accessType == OWNED) {
             return MoveInAndChangeOfBalanceSupplierValidationError.RequestedFromIsMeteringPointEndUser.left()
         }
 
