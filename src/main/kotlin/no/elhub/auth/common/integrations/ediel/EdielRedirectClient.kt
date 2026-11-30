@@ -14,6 +14,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import no.elhub.auth.common.integrations.DependencyUnavailableException
 
 interface EdielRedirectClient {
     suspend fun getPartyRedirectUri(gln: String): String?
@@ -39,6 +40,9 @@ class HttpEdielRedirectClient(
         if (response.status == HttpStatusCode.NotFound) {
             throw EdielPartyRedirectNotFoundException()
         }
+        if (response.status == HttpStatusCode.ServiceUnavailable) {
+            throw DependencyUnavailableException("Ediel")
+        }
         if (!response.status.isSuccess()) {
             throw EdielRedirectRequestException("Ediel returned HTTP ${response.status.value}")
         }
@@ -59,7 +63,6 @@ class HttpEdielRedirectClient(
 }
 
 class EdielPartyRedirectNotFoundException : Exception("No Ediel redirect URL was found for the party")
-
 class EdielRedirectRequestException(
     message: String,
     cause: Throwable? = null,

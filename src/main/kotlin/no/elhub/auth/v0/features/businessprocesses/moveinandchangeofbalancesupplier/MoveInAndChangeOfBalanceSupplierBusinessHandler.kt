@@ -100,6 +100,7 @@ class MoveInAndChangeOfBalanceSupplierBusinessHandler(
                 ClientError.BadRequest,
                 ClientError.Unauthorized,
                 ClientError.ServerError,
+                ClientError.ServiceUnavailable,
                 is ClientError.UnexpectedError -> MoveInAndChangeOfBalanceSupplierValidationError.UnexpectedError.left()
             }
         }.getOrElse { return MoveInAndChangeOfBalanceSupplierValidationError.UnexpectedError.left() }
@@ -186,6 +187,7 @@ class MoveInAndChangeOfBalanceSupplierBusinessHandler(
                 ClientError.BadRequest,
                 ClientError.Unauthorized,
                 ClientError.ServerError,
+                ClientError.ServiceUnavailable,
                 is ClientError.UnexpectedError -> MoveInAndChangeOfBalanceSupplierValidationError.UnexpectedError.left()
             }
         }.getOrElse { return MoveInAndChangeOfBalanceSupplierValidationError.MeteringPointNotFound.left() }
@@ -234,6 +236,7 @@ class MoveInAndChangeOfBalanceSupplierBusinessHandler(
                     ClientError.BadRequest,
                     ClientError.Unauthorized,
                     ClientError.ServerError,
+                    ClientError.ServiceUnavailable,
                     is ClientError.UnexpectedError -> MoveInAndChangeOfBalanceSupplierValidationError.UnexpectedError.left()
                 }
             }
@@ -255,6 +258,7 @@ class MoveInAndChangeOfBalanceSupplierBusinessHandler(
                         ClientError.BadRequest,
                         ClientError.Unauthorized,
                         ClientError.ServerError,
+                        ClientError.ServiceUnavailable,
                         is ClientError.UnexpectedError -> MoveInAndChangeOfBalanceSupplierValidationError.UnexpectedError.left()
                     }
                 }

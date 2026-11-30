@@ -4,7 +4,10 @@ import arrow.core.right
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.accept
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -22,6 +25,9 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import no.elhub.auth.common.integrations.ediel.EdielConfig
+import no.elhub.auth.common.integrations.ediel.EdielEnvironment
+import no.elhub.auth.common.integrations.ediel.HttpEdielRedirectClient
 import no.elhub.auth.v0.features.common.party.PartyIdentifier
 import no.elhub.auth.v0.features.common.party.PartyIdentifierType
 import no.elhub.auth.v0.postJson
@@ -115,6 +121,51 @@ class CreateRequestRouteTest : FunSpec({
 
             response.status shouldBe HttpStatusCode.NotAcceptable
             coVerify(exactly = 0) { handler(any(), any(), any(), any()) }
+        }
+    }
+
+    test("POST / returns 503 when Ediel is temporarily unavailable") {
+        coEvery { agentService.resolve(any()) } returnsMany listOf(requestedPrincipal.right(), requestedOf.right())
+        val rules = mockk<AuthorizationRulesService>()
+        coEvery { rules.canActOnBehalfOf(any(), any()) } returns true
+        val repository = mockk<RequestRepository>()
+        val edielClient = HttpClient(MockEngine) {
+            engine {
+                addHandler { respond("<html>Unavailable</html>", status = HttpStatusCode.ServiceUnavailable) }
+            }
+        }
+        val creationHandler = CreateRequestHandler(
+            mockk(),
+            mockk(),
+            mockk(),
+            RedirectUriValidator(
+                HttpEdielRedirectClient(
+                    EdielConfig("https://ediel.example", "client", "secret", EdielEnvironment.PRODUCTION),
+                    edielClient,
+                )
+            ),
+            repository,
+            rules,
+        )
+        val bodyWithRedirect = requestBody.replace(
+            "\"externalReference\": \"ref-1\",",
+            "\"externalReference\": \"ref-1\", \"redirectUri\": \"https://example.com/callback\",",
+        )
+
+        try {
+            testApplication {
+                setupAppWith(authorizedAgent) { route(agentService, creationHandler) }
+
+                val response = client.postJson("/", bodyWithRedirect)
+                response.status shouldBe HttpStatusCode.ServiceUnavailable
+                val error = response.body<JsonApiErrorCollection>().errors.single()
+                error.status shouldBe "503"
+                error.detail shouldBe
+                    "The request could not be completed because a dependent service is temporarily unavailable. Please try again later."
+                coVerify(exactly = 0) { repository.insert(any()) }
+            }
+        } finally {
+            edielClient.close()
         }
     }
 

@@ -5,9 +5,11 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import no.elhub.auth.common.TraceIdContext
+import no.elhub.auth.common.integrations.DependencyUnavailableException
 import no.elhub.auth.plugin.dto.TokenPdpResult
 import no.elhub.auth.plugin.policies.token.base.agentapprover.AgentApproverPolicy
 import no.elhub.auth.plugin.policies.token.base.agentrepresentative.AgentRepresentativePolicy
@@ -97,6 +99,9 @@ class PdpAuthorizationRulesService(
             )
         }
 
+        if (response.status == HttpStatusCode.ServiceUnavailable) {
+            throw DependencyUnavailableException("PDP")
+        }
         if (!response.status.isSuccess()) {
             throw PdpAuthorizationException("PDP request failed with status ${response.status.value}")
         }

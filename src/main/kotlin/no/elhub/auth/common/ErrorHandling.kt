@@ -18,6 +18,7 @@ import no.elhub.auth.common.config.jsonApiContentType
 import no.elhub.auth.common.documents.pdf.PdfGenerationException
 import no.elhub.auth.common.documents.pdf.PdfSigningException
 import no.elhub.auth.common.documents.pdf.PdfValidationException
+import no.elhub.auth.common.integrations.DependencyUnavailableException
 import no.elhub.auth.v0.features.businessprocesses.structuredata.common.ClientError
 import no.elhub.auth.v0.features.common.buildApiErrorResponse
 import no.elhub.auth.v0.features.common.toInternalServerApiErrorResponse
@@ -93,6 +94,11 @@ fun Application.configureErrorHandling() {
             val (status, body) = toInternalServerApiErrorResponse()
             call.respondError(status, body)
         }
+        exception<DependencyUnavailableException> { call, cause ->
+            logger.error("Dependent service is temporarily unavailable", cause)
+            val (status, body) = toDependencyUnavailableApiErrorResponse()
+            call.respondError(status, body)
+        }
         exception<Throwable> { call, cause ->
             logger.error("Unhandled exception", cause)
             val (status, body) = toInternalServerApiErrorResponse()
@@ -111,6 +117,12 @@ internal suspend fun ApplicationCall.respondError(status: HttpStatusCode, body: 
     // Keep the original error even when the client accepts only PDF and there is no PDF error format.
     respondText(Json.encodeToString(body), contentType, status)
 }
+
+private fun toDependencyUnavailableApiErrorResponse() = buildApiErrorResponse(
+    status = HttpStatusCode.ServiceUnavailable,
+    title = "Service temporarily unavailable",
+    detail = "The request could not be completed because a dependent service is temporarily unavailable. Please try again later.",
+)
 
 private fun PdfValidationException.toApiErrorResponse() =
     when (this) {
@@ -566,12 +578,18 @@ private fun Errors.toApiErrorResponse() =
 
         is RequestPreparationError.MeteringPointsServiceFailure -> {
             logger.error("Failed to fetch requested metering points: {}", clientError)
-            toInternalServerApiErrorResponse()
+            if (clientError == ClientError.ServiceUnavailable) {
+                toDependencyUnavailableApiErrorResponse()
+            } else {
+                toInternalServerApiErrorResponse()
+            }
         }
 
         is RequestPreparationError.RequestedPrincipalLookupFailure -> {
             when (clientError) {
                 ClientError.NotFound -> toValidationApiErrorResponse("The requested principal could not be found")
+
+                ClientError.ServiceUnavailable -> toDependencyUnavailableApiErrorResponse()
 
                 else -> {
                     logger.error("Failed to resolve Elhub internal organisation ID: {}", clientError)
@@ -584,6 +602,8 @@ private fun Errors.toApiErrorResponse() =
             when (clientError) {
                 ClientError.NotFound -> toValidationApiErrorResponse("The requested by could not be found")
 
+                ClientError.ServiceUnavailable -> toDependencyUnavailableApiErrorResponse()
+
                 else -> {
                     logger.error("Failed to resolve requested by data: {}", clientError)
                     toInternalServerApiErrorResponse()
@@ -594,6 +614,8 @@ private fun Errors.toApiErrorResponse() =
         is RequestPreparationError.RequestedPrincipalNameLookupFailure -> {
             when (clientError) {
                 ClientError.NotFound -> toValidationApiErrorResponse("The requested principal could not be found")
+
+                ClientError.ServiceUnavailable -> toDependencyUnavailableApiErrorResponse()
 
                 else -> {
                     logger.error("Failed to resolve requested principal data: {}", clientError)

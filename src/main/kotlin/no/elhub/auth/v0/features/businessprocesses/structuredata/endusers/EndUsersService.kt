@@ -9,6 +9,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
 import no.elhub.auth.common.ELHUB_TRACE_ID_HEADER
 import no.elhub.auth.common.TraceIdContext
+import no.elhub.auth.common.integrations.DependencyUnavailableException
 import no.elhub.auth.common.structuredata.endusers.EndUserResponse
 import no.elhub.auth.v0.features.businessprocesses.common.JwtTokenProvider
 import org.slf4j.LoggerFactory
@@ -17,6 +18,7 @@ interface EndUsersService {
     /**
      * @throws CurrentEndUserNotFoundException when no current end user exists.
      * @throws EndUserLookupException when the upstream service returns another unsuccessful HTTP status.
+     * @throws DependencyUnavailableException when the upstream service returns HTTP 503.
      */
     suspend fun getEndUserByMeteringPointId(
         meteringPointId: String,
@@ -52,6 +54,9 @@ class EndUsersApi(
         }
         if (response.status == HttpStatusCode.NotFound) {
             throw CurrentEndUserNotFoundException()
+        }
+        if (response.status == HttpStatusCode.ServiceUnavailable) {
+            throw DependencyUnavailableException("EndUsersService")
         }
         if (!response.status.isSuccess()) {
             logger.error("Failed to fetch end user with status ${response.status.value}")

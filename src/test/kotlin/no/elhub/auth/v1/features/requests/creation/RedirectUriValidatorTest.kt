@@ -8,6 +8,7 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import no.elhub.auth.common.auth.AuthorizationParty
 import no.elhub.auth.common.auth.PartyType
+import no.elhub.auth.common.integrations.DependencyUnavailableException
 import no.elhub.auth.common.integrations.ediel.EdielPartyRedirectNotFoundException
 import no.elhub.auth.common.integrations.ediel.EdielRedirectClient
 import no.elhub.auth.common.integrations.ediel.EdielRedirectRequestException
@@ -68,5 +69,14 @@ class RedirectUriValidatorTest : FunSpec({
         }
 
         error.failure shouldBe serviceFailure
+    }
+
+    test("propagates Ediel service unavailability") {
+        val failure = DependencyUnavailableException("Ediel")
+        coEvery { edielRedirectClient.getPartyRedirectUri(requestedBy.id) } throws failure
+
+        shouldThrow<DependencyUnavailableException> {
+            RedirectUriValidator(edielRedirectClient).validate("https://example.com/callback", requestedBy)
+        } shouldBe failure
     }
 })

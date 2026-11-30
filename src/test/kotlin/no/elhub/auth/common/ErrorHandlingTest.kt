@@ -14,6 +14,8 @@ import no.elhub.auth.common.config.jsonApiContentType
 import no.elhub.auth.common.documents.pdf.PdfGenerationException
 import no.elhub.auth.common.documents.pdf.PdfSigningException
 import no.elhub.auth.common.documents.pdf.PdfValidationException
+import no.elhub.auth.common.integrations.DependencyUnavailableException
+import no.elhub.auth.common.integrations.ediel.EdielRedirectRequestException
 import no.elhub.auth.v0.features.businessprocesses.structuredata.common.ClientError
 import no.elhub.auth.v1.api.common.errors.InputError
 import no.elhub.auth.v1.domain.AuthorizationDocumentStatus
@@ -21,6 +23,7 @@ import no.elhub.auth.v1.features.documents.ConfirmDocumentError
 import no.elhub.auth.v1.features.documents.InvalidDocumentScopes
 import no.elhub.auth.v1.features.documents.creation.DocumentPreparationError
 import no.elhub.auth.v1.features.grants.UpdateGrantError
+import no.elhub.auth.v1.features.requests.creation.RedirectUriValidationError
 import no.elhub.auth.v1.features.requests.creation.RequestPreparationError
 import no.elhub.auth.v1.integrations.pdp.PdpAuthorizationException
 import no.elhub.auth.v1.repositories.RepositoryReadError
@@ -237,7 +240,28 @@ class ErrorHandlingTest : FunSpec({
         ),
     )
 
-    (validationCases + confirmationCases + inputCases + grantUpdateCases).forEach { case ->
+    val dependencyCases = listOf(
+        ErrorCase(
+            DependencyUnavailableException("Ediel"),
+            HttpStatusCode.ServiceUnavailable,
+            "Service temporarily unavailable",
+            "The request could not be completed because a dependent service is temporarily unavailable. Please try again later.",
+        ),
+    ) + listOf(
+        RequestPreparationError.MeteringPointsServiceFailure(ClientError.ServiceUnavailable),
+        RequestPreparationError.RequestedPrincipalLookupFailure(ClientError.ServiceUnavailable),
+        RequestPreparationError.RequestedByLookupFailure(ClientError.ServiceUnavailable),
+        RequestPreparationError.RequestedPrincipalNameLookupFailure(ClientError.ServiceUnavailable),
+    ).map {
+        ErrorCase(
+            it,
+            HttpStatusCode.ServiceUnavailable,
+            "Service temporarily unavailable",
+            "The request could not be completed because a dependent service is temporarily unavailable. Please try again later.",
+        )
+    }
+
+    (validationCases + confirmationCases + inputCases + grantUpdateCases + dependencyCases).forEach { case ->
         test("maps ${case.cause::class.qualifiedName} to ${case.status.value} JSON:API error") {
             testApplication {
                 application {
@@ -265,6 +289,7 @@ class ErrorHandlingTest : FunSpec({
         RepositoryWriteError.UnexpectedError("secret database write error"),
         InvalidDocumentScopes("secret stored document scope error"),
         PdpAuthorizationException("secret PDP authorization error"),
+        RedirectUriValidationError.EdielUnavailable(EdielRedirectRequestException("secret Ediel request error")),
         DocumentPreparationError.MeteringPointsServiceFailure(ClientError.NotFound),
         DocumentPreparationError.RequestedPrincipalLookupFailure(ClientError.ServerError),
         DocumentPreparationError.RequestedByLookupFailure(ClientError.ServerError),

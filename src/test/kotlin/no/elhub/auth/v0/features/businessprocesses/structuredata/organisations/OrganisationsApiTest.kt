@@ -32,6 +32,7 @@ class OrganisationsApiTest : FunSpec({
     val notValidPartyId = "123"
     val validOrganisationNumber = "999888771"
     val unknownOrganisationNumber = "00000000000"
+    val unavailableOrganisationNumber = "111111111"
     val elhubInternalId = "de2b68e4-eb0e-bd49-e053-04058d0ab6d2"
     val traceId = UUID.randomUUID().toString()
     var capturedTraceIdHeader: String? = null
@@ -137,6 +138,12 @@ class OrganisationsApiTest : FunSpec({
                         )
                     }
 
+                    "/v1/identification/organisation/$unavailableOrganisationNumber" -> respond(
+                        content = "<html>Service unavailable</html>",
+                        status = HttpStatusCode.ServiceUnavailable,
+                        headers = headersOf(HttpHeaders.ContentType, "text/html"),
+                    )
+
                     else -> respond(
                         content = """{"errors":[{"status":"401","title":"Unauthorized","detail":"Missing or invalid token"}]}""",
                         status = HttpStatusCode.Unauthorized
@@ -212,5 +219,9 @@ class OrganisationsApiTest : FunSpec({
 
         response.shouldBeLeft()
         response.value shouldBe ClientError.NotFound
+    }
+
+    test("preserves service unavailable for an HTML 503 response") {
+        service.getIdentificationByOrganisationNumber(unavailableOrganisationNumber).shouldBeLeft(ClientError.ServiceUnavailable)
     }
 })

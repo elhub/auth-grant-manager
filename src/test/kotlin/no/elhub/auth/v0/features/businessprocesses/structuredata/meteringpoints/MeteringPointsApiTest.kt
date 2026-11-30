@@ -30,6 +30,7 @@ class MeteringPointsApiTest : FunSpec({
     val validMeteringPointId = "300362000000000008"
     val secondMeteringPointId = "300362000000000009"
     val nonExistingMeteringPointId = "300362000000000000"
+    val unavailableMeteringPointId = "300362000000000001"
     lateinit var traceId: String
     var capturedTraceId: String? = null
     val serviceUrl = "http://localhost:8080"
@@ -77,6 +78,12 @@ class MeteringPointsApiTest : FunSpec({
                         )
                     }
 
+                    "/metering-points/$unavailableMeteringPointId" -> respond(
+                        content = "<html>Service unavailable</html>",
+                        status = HttpStatusCode.ServiceUnavailable,
+                        headers = headersOf(HttpHeaders.ContentType, "text/html"),
+                    )
+
                     else -> respond(
                         content = """{"errors":[{"status":"404","title":"MeteringPoint not found","detail":"No metering point found"}]}""",
                         status = HttpStatusCode.NotFound
@@ -122,6 +129,15 @@ class MeteringPointsApiTest : FunSpec({
         val response = service.getMeteringPointById(nonExistingMeteringPointId)
         response.shouldBeLeft()
         response.value shouldBe ClientError.NotFound
+    }
+
+    test("preserves service unavailable for an HTML 503 response") {
+        service.getMeteringPointById(unavailableMeteringPointId).shouldBeLeft(ClientError.ServiceUnavailable)
+
+        val error = shouldThrow<MeteringPointsLookupException> {
+            service.getMeteringPointsByIds(listOf(unavailableMeteringPointId))
+        }
+        error.clientError shouldBe ClientError.ServiceUnavailable
     }
 
     test("Fetches multiple metering points") {

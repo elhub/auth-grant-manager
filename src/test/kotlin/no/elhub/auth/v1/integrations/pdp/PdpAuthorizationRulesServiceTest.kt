@@ -19,6 +19,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import no.elhub.auth.common.TRACE_ID_MDC_KEY
+import no.elhub.auth.common.integrations.DependencyUnavailableException
 import no.elhub.auth.v0.features.businessprocesses.common.JwtTokenProvider
 import no.elhub.auth.v1.common.MeteringPointWriteAccessDecision
 import no.elhub.auth.v1.common.auth.AgentType
@@ -122,12 +123,22 @@ class PdpAuthorizationRulesServiceTest : FunSpec({
         }
 
         test("throws for unsuccessful HTTP responses") {
-            listOf(HttpStatusCode.Forbidden, HttpStatusCode.ServiceUnavailable).forEach { status ->
+            listOf(HttpStatusCode.Forbidden, HttpStatusCode.InternalServerError).forEach { status ->
                 responseStatus = status
                 shouldThrow<PdpAuthorizationException> {
                     service.isApproverAllowed(person, person, organization)
                 }
             }
+        }
+
+        test("reports a PDP 503 as a dependency unavailable failure") {
+            responseStatus = HttpStatusCode.ServiceUnavailable
+            responseBody = "<html>Service unavailable</html>"
+
+            val error = shouldThrow<DependencyUnavailableException> {
+                service.isApproverAllowed(person, person, organization)
+            }
+            error.service shouldBe "PDP"
         }
 
         test("throws for an approver lookup error even when authorized is true") {
@@ -295,7 +306,7 @@ class PdpAuthorizationRulesServiceTest : FunSpec({
     }
 
     test("throws for unsuccessful HTTP responses") {
-        listOf(HttpStatusCode.Forbidden, HttpStatusCode.ServiceUnavailable).forEach { status ->
+        listOf(HttpStatusCode.Forbidden, HttpStatusCode.InternalServerError).forEach { status ->
             responseStatus = status
             shouldThrow<PdpAuthorizationException> {
                 service.canActOnBehalfOf(person, organization)

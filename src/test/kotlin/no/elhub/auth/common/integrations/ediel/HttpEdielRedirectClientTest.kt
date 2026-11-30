@@ -10,6 +10,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.fullPath
 import io.ktor.http.headersOf
+import no.elhub.auth.common.integrations.DependencyUnavailableException
 import java.util.Base64
 
 class HttpEdielRedirectClientTest : FunSpec({
@@ -74,12 +75,32 @@ class HttpEdielRedirectClientTest : FunSpec({
 
     test("reports non-success responses as Ediel request failures") {
         val client = HttpClient(MockEngine) {
-            engine { addHandler { respond("", status = HttpStatusCode.ServiceUnavailable) } }
+            engine { addHandler { respond("", status = HttpStatusCode.BadGateway) } }
         }
 
         shouldThrow<EdielRedirectRequestException> {
             HttpEdielRedirectClient(config, client).getPartyRedirectUri("7080000000000")
         }
+        client.close()
+    }
+
+    test("reports an HTML 503 response as Ediel temporarily unavailable") {
+        val client = HttpClient(MockEngine) {
+            engine {
+                addHandler {
+                    respond(
+                        content = "<html><body>Service Temporarily Unavailable</body></html>",
+                        status = HttpStatusCode.ServiceUnavailable,
+                        headers = headersOf(HttpHeaders.ContentType, "text/html"),
+                    )
+                }
+            }
+        }
+
+        val error = shouldThrow<DependencyUnavailableException> {
+            HttpEdielRedirectClient(config, client).getPartyRedirectUri("7080000000000")
+        }
+        error.service shouldBe "Ediel"
         client.close()
     }
 })

@@ -19,6 +19,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import no.elhub.auth.common.ELHUB_TRACE_ID_HEADER
 import no.elhub.auth.common.TRACE_ID_MDC_KEY
+import no.elhub.auth.common.integrations.DependencyUnavailableException
 import no.elhub.auth.v0.features.businessprocesses.common.JwtTokenProvider
 import org.slf4j.MDC
 import java.io.IOException
@@ -104,6 +105,15 @@ class EndUsersApiTest : FunSpec({
         shouldThrow<CurrentEndUserNotFoundException> {
             service.getEndUserByMeteringPointId(anotherMeteringPointId)
         }
+    }
+
+    test("reports a 503 as a dependency unavailable failure") {
+        errorStatus = HttpStatusCode.ServiceUnavailable
+
+        val error = shouldThrow<DependencyUnavailableException> {
+            service.getEndUserByMeteringPointId(anotherMeteringPointId)
+        }
+        error.service shouldBe "EndUsersService"
     }
 
     listOf(HttpStatusCode.BadRequest, HttpStatusCode.Unauthorized, HttpStatusCode.InternalServerError).forEach { status ->
