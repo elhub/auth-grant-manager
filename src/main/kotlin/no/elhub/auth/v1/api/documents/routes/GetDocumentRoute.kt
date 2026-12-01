@@ -12,7 +12,7 @@ import no.elhub.auth.v0.features.common.toNotAcceptedErrorResponse
 import no.elhub.auth.v1.api.common.validatePathId
 import no.elhub.auth.v1.api.common.validateQueryParameters
 import no.elhub.auth.v1.api.documents.response.toGetResponse
-import no.elhub.auth.v1.common.auth.authorizedAgent
+import no.elhub.auth.v1.common.auth.authorizedCaller
 import no.elhub.auth.v1.features.documents.GetDocumentHandler
 
 fun Route.route(handler: GetDocumentHandler) {
@@ -20,7 +20,7 @@ fun Route.route(handler: GetDocumentHandler) {
         call.validateQueryParameters()
         val id = validatePathId(call.parameters["id"])
 
-        val document = handler(id, call.authorizedAgent)
+        val document = handler(id, call.authorizedCaller.principal)
         call.respond(HttpStatusCode.OK, document.toGetResponse())
     }
 
@@ -41,7 +41,7 @@ fun Route.route(handler: GetDocumentHandler) {
 
         val id = validatePathId(call.parameters["id"])
 
-        val document = handler(id, call.authorizedAgent)
+        val document = handler(id, call.authorizedCaller.principal)
         call.respondBytes(document.pdfBytes, ContentType.Application.Pdf)
     }
 }

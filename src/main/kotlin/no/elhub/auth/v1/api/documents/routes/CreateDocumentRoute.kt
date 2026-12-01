@@ -14,7 +14,7 @@ import no.elhub.auth.v1.api.common.validateQueryParameters
 import no.elhub.auth.v1.api.documents.request.JsonApiCreateAuthorizationDocumentRequest
 import no.elhub.auth.v1.api.documents.request.toDocumentSpecification
 import no.elhub.auth.v1.api.documents.response.toGetResponse
-import no.elhub.auth.v1.common.auth.authorizedAgent
+import no.elhub.auth.v1.common.auth.authorizedCaller
 import no.elhub.auth.v1.domain.AgentExternalIdentifier
 import no.elhub.auth.v1.features.documents.CreateDocumentHandler
 import no.elhub.auth.v0.features.common.party.PartyService as AgentService
@@ -80,7 +80,7 @@ fun Route.route(
                 ifRight = { it },
             )
 
-        val requestedBy = call.authorizedAgent
+        val requestedBy = call.authorizedCaller.principal
 
         call.requireAcceptableJsonResponse()
         val document =

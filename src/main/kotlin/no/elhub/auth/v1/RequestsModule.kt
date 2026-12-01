@@ -4,11 +4,10 @@ import io.ktor.server.application.Application
 import io.ktor.server.plugins.di.dependencies
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
-import no.elhub.auth.common.auth.UpdateRequestAuthInfoPolicy
 import no.elhub.auth.common.integrations.ediel.EdielRedirectClient
-import no.elhub.auth.plugin.policies.token.base.authinfo.AuthInfoPolicy
 import no.elhub.auth.plugin.tokenAuthorize
 import no.elhub.auth.v1.api.requests.routes.route
+import no.elhub.auth.v1.common.auth.V1CallerPolicy
 import no.elhub.auth.v1.features.requests.CreateRequestHandler
 import no.elhub.auth.v1.features.requests.GetRequestHandler
 import no.elhub.auth.v1.features.requests.ListRequestsHandler
@@ -57,15 +56,11 @@ fun Application.requestsModule() {
     val updateHandler: UpdateRequestHandler by dependencies
     val agentService: AgentService by dependencies
     routing {
-        tokenAuthorize(AuthInfoPolicy) {
+        tokenAuthorize(V1CallerPolicy) {
             route(V1_REQUESTS_PATH) {
                 route(agentService, createHandler)
                 route(getHandler)
                 route(listHandler)
-            }
-        }
-        tokenAuthorize(UpdateRequestAuthInfoPolicy) {
-            route(V1_REQUESTS_PATH) {
                 route(updateHandler)
             }
         }

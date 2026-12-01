@@ -15,7 +15,7 @@ import no.elhub.auth.v1.api.common.validateQueryParameters
 import no.elhub.auth.v1.api.grants.response.toGetCollectionResponse
 import no.elhub.auth.v1.common.auth.AgentType
 import no.elhub.auth.v1.common.auth.AuthorizationAgent
-import no.elhub.auth.v1.common.auth.authorizedAgent
+import no.elhub.auth.v1.common.auth.authorizedCaller
 import no.elhub.auth.v1.domain.AuthorizationGrantStatus
 import no.elhub.auth.v1.domain.AuthorizationGrantType
 import no.elhub.auth.v1.domain.GrantAgentFilters
@@ -63,7 +63,7 @@ fun Route.route(handler: ListGrantsHandler) {
             grantedTo = parseAgentIds(call.request.queryParameters[GRANTED_TO_FILTER_PARAM], GRANTED_TO_FILTER_PARAM),
         )
 
-        val page = handler(call.authorizedAgent, pagination, statuses, agentFilters, types)
+        val page = handler(call.authorizedCaller.principal, pagination, statuses, agentFilters, types)
         call.respond(HttpStatusCode.OK, page.toGetCollectionResponse(statuses, agentFilters, types))
     }
 }

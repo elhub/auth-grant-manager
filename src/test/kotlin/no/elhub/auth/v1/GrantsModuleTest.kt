@@ -161,7 +161,11 @@ class GrantsModuleTest : FunSpec({
     test("PATCH Maskinporten can revoke using PDP actingGLN matching grantedTo rather than sender") {
         GrantPatchFixture(
             tokenType = "maskinporten",
-            authInfo = """{"actingGLN":"7080005053246","authorizedFunctions":[{"functionCode":"SELF","functionName":"BalanceSupplier"}]}""",
+            authInfo = """{
+                "originalSenderGLN":"7080005053013",
+                "actingGLN":"7080005053246",
+                "authorizedFunctions":[{"functionCode":"SELF","functionName":"BalanceSupplier"}]
+            }""",
         ).use { fixture ->
             val response = fixture.patch(
                 AuthorizationGrantStatus.Revoked,
@@ -184,7 +188,11 @@ class GrantsModuleTest : FunSpec({
     test("PATCH unrelated Maskinporten actingGLN cannot revoke even when headers match grantedTo") {
         GrantPatchFixture(
             tokenType = "maskinporten",
-            authInfo = """{"actingGLN":"7080005053013","authorizedFunctions":[{"functionCode":"SELF","functionName":"BalanceSupplier"}]}""",
+            authInfo = """{
+                "originalSenderGLN":"7080005053246",
+                "actingGLN":"7080005053013",
+                "authorizedFunctions":[{"functionCode":"SELF","functionName":"BalanceSupplier"}]
+            }""",
         ).use { fixture ->
             val response = fixture.patch(
                 AuthorizationGrantStatus.Revoked,
@@ -222,7 +230,11 @@ class GrantsModuleTest : FunSpec({
     test("PATCH Maskinporten cannot exhaust a grant even with matching actingGLN") {
         GrantPatchFixture(
             tokenType = "maskinporten",
-            authInfo = """{"actingGLN":"7080005053246","authorizedFunctions":[{"functionCode":"SELF","functionName":"BalanceSupplier"}]}""",
+            authInfo = """{
+                "originalSenderGLN":"7080005053013",
+                "actingGLN":"7080005053246",
+                "authorizedFunctions":[{"functionCode":"SELF","functionName":"BalanceSupplier"}]
+            }""",
         ).use { fixture ->
             val response = fixture.patch(
                 AuthorizationGrantStatus.Exhausted,

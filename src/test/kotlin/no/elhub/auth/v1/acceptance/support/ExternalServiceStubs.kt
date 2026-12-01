@@ -132,7 +132,11 @@ class ExternalServiceStubs(private val baseUrl: String) {
             """
         {"result":{
           "tokenInfo":{"tokenStatus":"verified","partyId":"${caller.organizationNumber}","tokenType":"maskinporten"},
-          "authInfo":{"authorizedFunctions":[{"functionCode":"SELF","functionName":"BalanceSupplier"}],"actingGLN":"${caller.senderGln}"}
+          "authInfo":{
+            "authorizedFunctions":[{"functionCode":"SELF","functionName":"BalanceSupplier"}],
+            "originalSenderGLN":"${caller.senderGln}",
+            "actingGLN":"${caller.senderGln}"
+          }
         }}
         """,
         )

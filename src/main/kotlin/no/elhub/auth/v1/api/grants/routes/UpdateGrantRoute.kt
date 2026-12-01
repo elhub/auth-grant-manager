@@ -14,7 +14,7 @@ import no.elhub.auth.v1.api.common.errors.InputError
 import no.elhub.auth.v1.api.common.validateQueryParameters
 import no.elhub.auth.v1.api.grants.request.JsonApiUpdateAuthorizationGrantRequest
 import no.elhub.auth.v1.api.grants.response.toGetResponse
-import no.elhub.auth.v1.common.auth.authorizedAgent
+import no.elhub.auth.v1.common.auth.authorizedCaller
 import no.elhub.auth.v1.domain.AuthorizationGrantType
 import no.elhub.auth.v1.features.grants.UpdateGrantHandler
 import kotlin.uuid.Uuid
@@ -57,7 +57,7 @@ fun Route.route(handler: UpdateGrantHandler) {
         call.requireAcceptableJsonResponse()
         val updated = handler(
             id = id,
-            authorizedAgent = call.authorizedAgent,
+            authorizedAgent = call.authorizedCaller.principal,
             status = request.data.attributes.status,
             type = when (request.data.type) {
                 GrantResourceType.ConsumableGrant -> AuthorizationGrantType.Consumable

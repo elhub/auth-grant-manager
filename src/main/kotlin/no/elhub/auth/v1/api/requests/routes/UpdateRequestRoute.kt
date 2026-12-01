@@ -14,11 +14,23 @@ import no.elhub.auth.v1.api.common.validatePathId
 import no.elhub.auth.v1.api.common.validateQueryParameters
 import no.elhub.auth.v1.api.requests.request.JsonApiUpdateAuthorizationRequestRequest
 import no.elhub.auth.v1.api.requests.response.toGetResponse
-import no.elhub.auth.v1.common.auth.authorizedAgent
+import no.elhub.auth.v1.common.auth.AgentType
+import no.elhub.auth.v1.common.auth.authorizedCaller
 import no.elhub.auth.v1.features.requests.UpdateRequestHandler
+import no.elhub.devxp.jsonapi.response.JsonApiErrorCollection
+import no.elhub.devxp.jsonapi.response.JsonApiErrorObject
 
 fun Route.route(handler: UpdateRequestHandler) {
     patch("/{id}") {
+        val actor = call.authorizedCaller.actor
+        if (actor.type != AgentType.Person || actor.id.isBlank()) {
+            call.respond(
+                HttpStatusCode.Forbidden,
+                JsonApiErrorCollection(errors = listOf(JsonApiErrorObject(status = "403", title = "Forbidden", detail = "Forbidden"))),
+            )
+            return@patch
+        }
+
         call.validateQueryParameters()
 
         val id = validatePathId(call.parameters["id"])
@@ -44,7 +56,7 @@ fun Route.route(handler: UpdateRequestHandler) {
         call.requireAcceptableJsonResponse()
         val updated = handler(
             id = id,
-            authorizedAgent = call.authorizedAgent,
+            authorizedAgent = actor,
             status = request.data.attributes.status,
             textLanguage = request.data.attributes.textLanguage,
         )
