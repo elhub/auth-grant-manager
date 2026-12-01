@@ -239,7 +239,7 @@ class TestCertificateFactory(
         return JcaX509CRLConverter().setProvider("BC").getCRL(builder.build(signer))
     }
 
-    private fun generateSelfSignedRootCertificate(
+    fun generateSelfSignedRootCertificate(
         keyPair: KeyPair,
         subject: X500Name,
         serial: BigInteger

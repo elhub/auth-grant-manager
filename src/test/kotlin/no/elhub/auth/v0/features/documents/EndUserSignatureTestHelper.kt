@@ -37,6 +37,7 @@ class EndUserSignatureTestHelper(
         notBefore: Instant? = null,
         notAfter: Instant? = null,
         signingProfile: TestPdfSigner.SigningProfile = TestPdfSigner.SigningProfile.BASELINE_LT,
+        certify: Boolean = true,
     ): ByteArray {
         val keyPair = certFactory.generateKeyPair()
         val certificate = certFactory.generateLeafCertificateWithNationalId(
@@ -53,7 +54,8 @@ class EndUserSignatureTestHelper(
             signingKey = keyPair.private,
             signingProfile = signingProfile,
             tsaConfig = tsaConfig,
-            crls = listOf(crlFor(rootCertificate, rootKeyPair.private))
+            crls = listOf(crlFor(rootCertificate, rootKeyPair.private)),
+            certify = certify,
         )
     }
 

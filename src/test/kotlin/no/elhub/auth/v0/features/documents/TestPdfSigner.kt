@@ -41,7 +41,10 @@ object TestPdfSigner {
         signingKey: PrivateKey,
         signingProfile: SigningProfile = SigningProfile.BASELINE_LT,
         tsaConfig: TsaConfig? = null,
-        crls: List<X509CRL> = emptyList()
+        crls: List<X509CRL> = emptyList(),
+        // Real end-user (BankID) signatures are approval signatures. Certifying is kept as the default
+        // to not change existing tests, but strictly only the first signature may certify a document.
+        certify: Boolean = true,
     ): ByteArray = ByteArrayOutputStream().use { output ->
         val externalSignature = PrivateKeySignature(signingKey, "SHA-256", "BC")
         val nextFieldName = nextSignatureFieldName(pdfBytes)
@@ -62,7 +65,9 @@ object TestPdfSigner {
         }
 
         signer.signerProperties.setFieldName(nextFieldName)
-        signer.signerProperties.setCertificationLevel(AccessPermissions.FORM_FIELDS_MODIFICATION)
+        if (certify) {
+            signer.signerProperties.setCertificationLevel(AccessPermissions.FORM_FIELDS_MODIFICATION)
+        }
 
         signer.signDetached(
             externalSignature,
