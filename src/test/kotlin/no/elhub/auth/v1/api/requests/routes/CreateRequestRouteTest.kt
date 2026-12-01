@@ -25,8 +25,8 @@ import kotlinx.serialization.json.jsonPrimitive
 import no.elhub.auth.v0.features.common.party.PartyIdentifier
 import no.elhub.auth.v0.features.common.party.PartyIdentifierType
 import no.elhub.auth.v0.postJson
-import no.elhub.auth.v0.setupAppWith
 import no.elhub.auth.v1.api.common.assertUnsupportedQueryParameters
+import no.elhub.auth.v1.api.common.setupAppWith
 import no.elhub.auth.v1.api.requests.response.JsonApiGetAuthorizationRequestResponse
 import no.elhub.auth.v1.common.AuthorizationRulesService
 import no.elhub.auth.v1.common.auth.AgentType

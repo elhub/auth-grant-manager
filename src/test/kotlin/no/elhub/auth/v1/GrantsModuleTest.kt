@@ -1,8 +1,13 @@
 package no.elhub.auth.v1
 
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import com.sun.net.httpserver.HttpServer
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldNotContain
+import io.kotest.matchers.string.shouldStartWith
 import io.ktor.client.request.accept
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.header
@@ -26,6 +31,7 @@ import no.elhub.auth.common.ApiHeaders
 import no.elhub.auth.common.auth.AUTHINFO_POLICY_ROUTE
 import no.elhub.auth.common.config.ResolveAuthorizationHeaders
 import no.elhub.auth.common.config.configureAuthorization
+import no.elhub.auth.common.config.configureLogging
 import no.elhub.auth.common.config.configureRequestTracing
 import no.elhub.auth.common.config.configureSerialization
 import no.elhub.auth.common.config.jsonApiContentType
@@ -37,6 +43,7 @@ import no.elhub.auth.v1.domain.AuthorizationGrantSourceType
 import no.elhub.auth.v1.domain.AuthorizationGrantStatus
 import no.elhub.auth.v1.domain.AuthorizationGrantType
 import no.elhub.auth.v1.repositories.GrantRepository
+import org.slf4j.LoggerFactory
 import java.net.InetSocketAddress
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
@@ -79,6 +86,7 @@ class GrantsModuleTest : FunSpec({
 
             response.status shouldBe HttpStatusCode.OK
             response.assertGrant(fixture.grant.id, AuthorizationGrantStatus.Revoked)
+            fixture.requestLog() shouldStartWith "actor=Person:person-1 principal=Organization:999888771 status=200 "
             val input = fixture.pdpInput()
             input.getValue("token").jsonPrimitive.content shouldBe "test-token"
             input.getValue("payload").jsonObject.getValue("OnBehalfOfOrganisationId").jsonPrimitive.content shouldBe "999888771"
@@ -161,7 +169,11 @@ class GrantsModuleTest : FunSpec({
     test("PATCH Maskinporten can revoke using PDP actingGLN matching grantedTo rather than sender") {
         GrantPatchFixture(
             tokenType = "maskinporten",
-            authInfo = """{"actingGLN":"7080005053246","authorizedFunctions":[{"functionCode":"SELF","functionName":"BalanceSupplier"}]}""",
+            authInfo = """{
+                "originalSenderGLN":"7080005053013",
+                "actingGLN":"7080005053246",
+                "authorizedFunctions":[{"functionCode":"SELF","functionName":"BalanceSupplier"}]
+            }""",
         ).use { fixture ->
             val response = fixture.patch(
                 AuthorizationGrantStatus.Revoked,
@@ -184,7 +196,11 @@ class GrantsModuleTest : FunSpec({
     test("PATCH unrelated Maskinporten actingGLN cannot revoke even when headers match grantedTo") {
         GrantPatchFixture(
             tokenType = "maskinporten",
-            authInfo = """{"actingGLN":"7080005053013","authorizedFunctions":[{"functionCode":"SELF","functionName":"BalanceSupplier"}]}""",
+            authInfo = """{
+                "originalSenderGLN":"7080005053246",
+                "actingGLN":"7080005053013",
+                "authorizedFunctions":[{"functionCode":"SELF","functionName":"BalanceSupplier"}]
+            }""",
         ).use { fixture ->
             val response = fixture.patch(
                 AuthorizationGrantStatus.Revoked,
@@ -214,6 +230,9 @@ class GrantsModuleTest : FunSpec({
             )
 
             response.status shouldBe HttpStatusCode.Forbidden
+            val requestLog = fixture.requestLog()
+            requestLog shouldNotContain "actor="
+            requestLog shouldNotContain "principal="
             coVerify(exactly = 0) { fixture.repository.find(any()) }
             coVerify(exactly = 0) { fixture.repository.update(any(), any()) }
         }
@@ -222,7 +241,11 @@ class GrantsModuleTest : FunSpec({
     test("PATCH Maskinporten cannot exhaust a grant even with matching actingGLN") {
         GrantPatchFixture(
             tokenType = "maskinporten",
-            authInfo = """{"actingGLN":"7080005053246","authorizedFunctions":[{"functionCode":"SELF","functionName":"BalanceSupplier"}]}""",
+            authInfo = """{
+                "originalSenderGLN":"7080005053013",
+                "actingGLN":"7080005053246",
+                "authorizedFunctions":[{"functionCode":"SELF","functionName":"BalanceSupplier"}]
+            }""",
         ).use { fixture ->
             val response = fixture.patch(
                 AuthorizationGrantStatus.Exhausted,
@@ -258,8 +281,12 @@ private class GrantPatchFixture(
     )
     private val pdpRequest = CompletableFuture<String>()
     private val pdp = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+    private val requestLogger = LoggerFactory.getLogger("${GrantsModuleTest::class.qualifiedName}.${grant.id}") as Logger
+    private val requestLogs = ListAppender<ILoggingEvent>()
 
     init {
+        requestLogs.start()
+        requestLogger.addAppender(requestLogs)
         coEvery { repository.find(grant.id) } returns grant
         coEvery { repository.update(grant.id, any()) } answers { grant.copy(status = secondArg()) }
         pdp.createContext(AUTHINFO_POLICY_ROUTE) { exchange ->
@@ -290,6 +317,7 @@ private class GrantPatchFixture(
         lateinit var result: GrantPatchResponse
         testApplication {
             environment {
+                log = requestLogger
                 config = MapApplicationConfig(
                     "v1.enabled" to "true",
                     "pdp.baseUrl" to "http://127.0.0.1:${pdp.address.port}",
@@ -298,6 +326,7 @@ private class GrantPatchFixture(
             application {
                 install(ResolveAuthorizationHeaders)
                 configureRequestTracing()
+                configureLogging()
                 configureSerialization()
                 configureErrorHandling()
                 configureAuthorization()
@@ -331,8 +360,14 @@ private class GrantPatchFixture(
     fun pdpInput(): JsonObject =
         Json.parseToJsonElement(pdpRequest.get(5, TimeUnit.SECONDS)).jsonObject.getValue("input").jsonObject
 
+    fun requestLog(): String = requestLogs.list.single {
+        it.formattedMessage.contains("method=PATCH uri=$V1_GRANTS_PATH/${grant.id} ")
+    }.formattedMessage
+
     override fun close() {
         pdp.stop(0)
+        requestLogger.detachAppender(requestLogs)
+        requestLogs.stop()
     }
 }
 

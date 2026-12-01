@@ -12,11 +12,12 @@ import io.ktor.server.application.Application
 import kotlinx.serialization.json.Json
 import no.elhub.auth.common.ApiHeaders
 import no.elhub.auth.common.auth.AuthorizedPartyKey
-import no.elhub.auth.common.auth.UpdateRequestAuthInfoPolicy
 import no.elhub.auth.common.auth.resolveAuthorizedParty
-import no.elhub.auth.common.auth.resolveUpdateRequestActor
 import no.elhub.auth.plugin.authorization
 import no.elhub.auth.plugin.policies.token.base.authinfo.AuthInfoPolicy
+import no.elhub.auth.v1.common.auth.AuthorizedCallerKey
+import no.elhub.auth.v1.common.auth.V1CallerPolicy
+import no.elhub.auth.v1.common.auth.resolveCaller
 
 fun Application.configureAuthorization() {
     val pdpHttpClient =
@@ -66,21 +67,19 @@ fun Application.configureAuthorization() {
             }
         }
 
-        tokenPolicy(UpdateRequestAuthInfoPolicy) {
+        tokenPolicy(V1CallerPolicy) {
             buildPayload {
                 AuthInfoPolicy.Request(
+                    senderGln = authorizationHeaders.senderGln,
+                    onBehalfOfGln = authorizationHeaders.onBehalfOfGln,
                     onBehalfOfOrganisationId = request.headers[ApiHeaders.ON_BEHALF_OF_ORGANISATION]?.ifBlank { null },
                 )
             }
 
             enforce { response ->
-                val party = resolveUpdateRequestActor(response.result)
-                if (party != null) {
-                    attributes.put(AuthorizedPartyKey, party)
-                    true
-                } else {
-                    false
-                }
+                val caller = resolveCaller(response.result) ?: return@enforce false
+                attributes.put(AuthorizedCallerKey, caller)
+                true
             }
         }
     }
