@@ -1,6 +1,7 @@
 package no.elhub.auth.v0.features.documents
 
 import com.itextpdf.kernel.pdf.PdfDocument
+import com.itextpdf.kernel.pdf.PdfName
 import com.itextpdf.kernel.pdf.PdfReader
 import com.itextpdf.signatures.SignatureUtil
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -30,10 +31,11 @@ fun ByteArray.validateFileIsSignedByUs() {
         signatureNames.size shouldBe 1
 
         val signatureName = signatureNames.single()
-        signatureUtil.signatureCoversWholeDocument(signatureName) shouldBe true
+        pdfDocument.catalog.pdfObject.getAsDictionary(PdfName.DSS).shouldNotBeNull()
 
         val pkcs7 = signatureUtil.readSignatureData(signatureName)
         pkcs7.verifySignatureIntegrityAndAuthenticity() shouldBe true
+        pkcs7.verifyTimestampImprint() shouldBe true
 
         val actualSigningCertificate = pkcs7.signingCertificate
         actualSigningCertificate.shouldNotBeNull()

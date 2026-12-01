@@ -52,6 +52,13 @@ pdfSigner:
     intermediate: $PATH_TO_INTERMEDIATE_CERTIFICATE
     bankIdRootDir: $PATH_TO_BANKID_ROOT_CERTIFICATES_DIR
     tsaRootDir: $PATH_TO_TSA_ROOT_CERTIFICATES_DIR
+  baselineLt:
+    tsaUrl: ${ELHUB_SIGNING_TSA_URL:}
+    trustCertificates: ${ELHUB_SIGNING_LT_TRUST_CERTIFICATES:}
+    evidenceHosts: ${ELHUB_SIGNING_LT_EVIDENCE_HOSTS:}
+    tokenUrl: ${ELHUB_SIGNING_TSA_TOKEN_URL:}
+    clientId: ${ELHUB_SIGNING_TSA_CLIENT_ID:}
+    clientSecret: ${ELHUB_SIGNING_TSA_CLIENT_SECRET:}
 
 pdp:
   baseUrl: ${PDP_BASE_URL}

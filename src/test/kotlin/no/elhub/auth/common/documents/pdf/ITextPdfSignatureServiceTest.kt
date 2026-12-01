@@ -16,6 +16,7 @@ import no.elhub.auth.v0.features.documents.TestCertificateFactory
 import no.elhub.auth.v0.features.documents.TestCertificateUtil
 import no.elhub.auth.v0.features.documents.TestPdfSigner
 import no.elhub.auth.v0.features.documents.VaultTransitTestContainerExtension
+import no.elhub.auth.v0.features.documents.testElhubBaselineLt
 import java.nio.file.Files
 
 class ITextPdfSignatureServiceTest : FunSpec({
@@ -35,7 +36,7 @@ class ITextPdfSignatureServiceTest : FunSpec({
         bankIdRootCertificatePath = tempBankIdCerts.bankIdRootCertificatePath,
         bankIdRootPrivateKeyPath = tempBankIdCerts.bankIdRootPrivateKeyPath,
     )
-    val service = ITextPdfSignatureService(certificateProvider, vaultSignatureProvider)
+    val service = ITextPdfSignatureService(certificateProvider, vaultSignatureProvider, testElhubBaselineLt(certificateProvider))
     val unsignedPdf = this::class.java.classLoader.getResourceAsStream("unsigned.pdf")!!.readAllBytes()
     val nationalIdentityNumber = "01827535970"
     val endUserSignatureHelper = EndUserSignatureTestHelper(certFactory = certFactory)
@@ -49,7 +50,8 @@ class ITextPdfSignatureServiceTest : FunSpec({
             val signature = signatureUtil.getSignature(signatureName)
             val pkcs7 = signatureUtil.readSignatureData(signatureName)
 
-            signatureUtil.signatureCoversWholeDocument(signatureName) shouldBe true
+            document.catalog.pdfObject.getAsDictionary(PdfName.DSS).shouldNotBeNull()
+            pkcs7.verifyTimestampImprint() shouldBe true
             signature.subFilter shouldBe PdfName.ETSI_CAdES_DETACHED
             pkcs7.digestAlgorithmName shouldBe "SHA256"
             pkcs7.signatureMechanismName shouldBe "SHA256withRSA"
@@ -281,7 +283,7 @@ class ITextPdfSignatureServiceTest : FunSpec({
     test("rejects an invalid BankID signature") {
         val elhubSignedPdf = service.sign(unsignedPdf)
         val endUserSignedPdf = endUserSignatureHelper.sign(elhubSignedPdf, nationalIdentityNumber)
-        val tamperedPdf = TestPdfSigner.tamperLatestSignature(endUserSignedPdf)
+        val tamperedPdf = TestPdfSigner.tamperLatestSignature(endUserSignedPdf, elhubSignedPdf.size)
 
         shouldThrow<PdfValidationException.InvalidBankIdSignature> {
             service.validateSignaturesAndReturnSignatory(tamperedPdf, elhubSignedPdf)
@@ -304,7 +306,7 @@ class ITextPdfSignatureServiceTest : FunSpec({
             tsaCertificateResource = "bankid-public-key-preprod.pem",
         )
 
-        service.validateSignaturesAndReturnSignatory(pdf, pdf) shouldBe PdfSignatory("01827535970")
+        service.validateSignaturesAndReturnSignatory(pdf, elhubRevision(pdf)) shouldBe PdfSignatory("01827535970")
     }
 
     test("accepts a Signicat test-environment signed document") {
@@ -315,9 +317,14 @@ class ITextPdfSignatureServiceTest : FunSpec({
             tsaCertificateResource = "buypass-class3-root-ca-g2-ht.pem",
         )
 
-        service.validateSignaturesAndReturnSignatory(pdf, pdf) shouldBe PdfSignatory("10105000141")
+        service.validateSignaturesAndReturnSignatory(pdf, elhubRevision(pdf)) shouldBe PdfSignatory("10105000141")
     }
 })
+
+private fun elhubRevision(pdf: ByteArray): ByteArray = PdfDocument(PdfReader(pdf.inputStream())).use { document ->
+    val signatures = SignatureUtil(document)
+    signatures.extractRevision(signatures.signatureNames.first()).use { it.readBytes() }
+}
 
 private fun loadSignedBankIdDocument(
     signedDocumentResource: String,

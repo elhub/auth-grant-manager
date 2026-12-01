@@ -90,10 +90,12 @@ PDF document that meets legal and regulatory standards.
 * The Market Party MUST use a Maskinporten approved business certificate ("virksomhetssertifikat") for
   identification with Maskinporten.
 * All API requests to Elhub MUST include these headers:
+
     ```text
     Authorization: Bearer {token}
     SenderGln: {GLN}
     ```
+
   The `Authorization` header carries the Maskinporten access token. The `SenderGln` header defines the GLN the caller operates as for the request.
 
 ### Acting On Behalf Of Another Party
@@ -101,9 +103,11 @@ PDF document that meets legal and regulatory standards.
 * If a Service Provider performs the operation on behalf of another party, the party the operation is performed
     on behalf of MUST be identified using the party’s GLN. The GLN is attached to the call to the Elhub API in the
     `OnBehalfOfGln` header:
+
     ```text
     OnBehalfOfGln: {GLN}
     ```
+
 * The Service Provider MUST be registered in Ediel as a Service Provider for the Market Party.
 
 ### Authorization Document Signing Requirements
@@ -117,13 +121,16 @@ national identity number (fødselsnummer). This is necessary in order to verify 
 In [assets/elhub-signed.pdf](./assets/elhub-signed.pdf), there is an example of a document signed with Elhub's production enterprise certificate.
 The document is included for inspection of the signatures and for possible testing of adding a new signature using the preferred signing solution.
 
-
 #### Supported Signing Solutions
+
 Currently, the Authorization Grant Manager supports the following solutions:
+
 * BankId signing solution, provided through a qualified BankID partner.
 
 #### Future support
+
 Additional signing solutions may be supported in the future, provided that they meet the following requirements:
+
 1. The signature complies with the QES / PAdES B-LT standard.
 2. A secure and reasonable mechanism exists that enables the Authorization Grant Manager to obtain the signer’s Norwegian national identity number for
 identity verification.
@@ -140,7 +147,7 @@ identity verification.
 3. **Document Generation by Elhub**<br>
     * Elhub generates an authorization document (PDF) and returns a document ID.
         * The document includes metadata specifying who must sign.
-        * Elhub signs the document with its own business certificate, using the **PAdES B-B** standard.
+        * Elhub seals the document with its own business certificate using the **PAdES B-LT** standard.
 4. **Signature Collection**<br>
     * The Market Party retrieves the document using the document ID.
         * The document is forwarded to an eIDAS-compliant QTSP for QES signing.
@@ -158,3 +165,10 @@ identity verification.
     * The authorization document is stored in Elhub for future reference.
 7. **Execute Market Process**<br>
     * The Market Party can now execute the market process using the authorization granted by the end user.
+
+Issuance requires `ELHUB_SIGNING_TSA_URL` (HTTPS RFC 3161 endpoint),
+`ELHUB_SIGNING_LT_TRUST_CERTIFICATES` (path to a PEM bundle of trusted roots for the Elhub seal and TSA),
+and `ELHUB_SIGNING_LT_EVIDENCE_HOSTS` (comma-separated hostnames for issuer certificate, OCSP, and CRL retrieval).
+For Stoe, configure `ELHUB_SIGNING_TSA_TOKEN_URL`, `ELHUB_SIGNING_TSA_CLIENT_ID`, and `ELHUB_SIGNING_TSA_CLIENT_SECRET`
+for the BankID OIDC client authorized for `esign/qtsa`.
+Confirmation still accepts previously issued B-B Elhub seals.
