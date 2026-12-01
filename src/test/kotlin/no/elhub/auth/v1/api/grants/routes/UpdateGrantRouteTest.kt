@@ -11,24 +11,19 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
-import io.ktor.server.application.createApplicationPlugin
-import io.ktor.server.application.install
-import io.ktor.server.routing.Routing
 import io.ktor.server.routing.route
-import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.serialization.json.Json
-import no.elhub.auth.common.auth.AuthenticatedActorKey
 import no.elhub.auth.common.config.jsonApiContentType
 import no.elhub.auth.v0.patchJson
-import no.elhub.auth.v0.setupAppWith
 import no.elhub.auth.v1.V1_GRANTS_PATH
 import no.elhub.auth.v1.api.common.GrantResourceType
 import no.elhub.auth.v1.api.common.assertUnsupportedQueryParameters
+import no.elhub.auth.v1.api.common.setupAppWith
 import no.elhub.auth.v1.api.grants.response.JsonApiGetAuthorizationGrantResponse
 import no.elhub.auth.v1.common.auth.AgentType
 import no.elhub.auth.v1.common.auth.AuthorizationAgent
@@ -76,7 +71,7 @@ class UpdateGrantRouteTest : FunSpec({
         coEvery { handler(any(), any(), any(), any(), any()) } returns grant
 
         testApplication {
-            setupGrantAppWith(system) { route(V1_GRANTS_PATH) { route(handler) } }
+            setupAppWith(system) { route(V1_GRANTS_PATH) { route(handler) } }
 
             val response = createClient {}.patch(path) {
                 accept(ContentType.Application.Pdf)
@@ -93,7 +88,7 @@ class UpdateGrantRouteTest : FunSpec({
 
     test("PATCH rejects unsupported query parameters without calling the handler") {
         testApplication {
-            setupGrantAppWith(system) {
+            setupAppWith(system) {
                 route(V1_GRANTS_PATH) { route(handler) }
             }
 
@@ -108,7 +103,7 @@ class UpdateGrantRouteTest : FunSpec({
             grant.copy(status = AuthorizationGrantStatus.Exhausted)
 
         testApplication {
-            setupGrantAppWith(system) {
+            setupAppWith(system) {
                 route(V1_GRANTS_PATH) { route(handler) }
             }
 
@@ -132,12 +127,13 @@ class UpdateGrantRouteTest : FunSpec({
         }
     }
 
-    test("PATCH revokes a persistent grant as its principal") {
-        coEvery { handler(id, principal, AuthorizationGrantStatus.Revoked, AuthorizationGrantType.Persistent, principal) } returns
-            grant.copy(type = AuthorizationGrantType.Persistent, status = AuthorizationGrantStatus.Revoked)
+    test("PATCH revokes a persistent grant with separate actor and organisation principal") {
+        val organisation = AuthorizationAgent("999888771", AgentType.Organization)
+        coEvery { handler(id, organisation, AuthorizationGrantStatus.Revoked, AuthorizationGrantType.Persistent, principal) } returns
+            grant.copy(principal = organisation, type = AuthorizationGrantType.Persistent, status = AuthorizationGrantStatus.Revoked)
 
         testApplication {
-            setupGrantAppWith(principal) {
+            setupAppWith(actor = principal, principal = organisation) {
                 route(V1_GRANTS_PATH) { route(handler) }
             }
 
@@ -148,7 +144,7 @@ class UpdateGrantRouteTest : FunSpec({
             data.type shouldBe GrantResourceType.PersistentGrant
             data.attributes.status shouldBe AuthorizationGrantStatus.Revoked
             coVerify(exactly = 1) {
-                handler(id, principal, AuthorizationGrantStatus.Revoked, AuthorizationGrantType.Persistent, principal)
+                handler(id, organisation, AuthorizationGrantStatus.Revoked, AuthorizationGrantType.Persistent, principal)
             }
         }
     }
@@ -164,7 +160,7 @@ class UpdateGrantRouteTest : FunSpec({
             RepositoryWriteError.ConflictError("Cannot exhaust a pending grant")
 
         testApplication {
-            setupGrantAppWith(system) {
+            setupAppWith(system) {
                 route(V1_GRANTS_PATH) { route(updateHandler) }
             }
 
@@ -192,7 +188,7 @@ class UpdateGrantRouteTest : FunSpec({
     ).forEach { (description, input) ->
         test("PATCH returns 422 for $description without calling the handler") {
             testApplication {
-                setupGrantAppWith(system) {
+                setupAppWith(system) {
                     route(V1_GRANTS_PATH) { route(handler) }
                 }
 
@@ -207,7 +203,7 @@ class UpdateGrantRouteTest : FunSpec({
 
     test("PATCH returns 422 for a wrong resource type without calling the handler") {
         testApplication {
-            setupGrantAppWith(system) {
+            setupAppWith(system) {
                 route(V1_GRANTS_PATH) { route(handler) }
             }
 
@@ -231,7 +227,7 @@ class UpdateGrantRouteTest : FunSpec({
             coEvery { handler(id, system, AuthorizationGrantStatus.Exhausted, AuthorizationGrantType.Consumable, system) } throws error
 
             testApplication {
-                setupGrantAppWith(system) {
+                setupAppWith(system) {
                     route(V1_GRANTS_PATH) { route(handler) }
                 }
 
@@ -251,16 +247,3 @@ class UpdateGrantRouteTest : FunSpec({
         }
     }
 })
-
-private fun ApplicationTestBuilder.setupGrantAppWith(agent: AuthorizationAgent, routes: Routing.() -> Unit) {
-    application {
-        install(
-            createApplicationPlugin("InjectAuthenticatedActor") {
-                onCall { call -> call.attributes.put(AuthenticatedActorKey, agent) }
-            }
-        )
-    }
-    setupAppWith(agent) {
-        routes()
-    }
-}

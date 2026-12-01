@@ -11,14 +11,13 @@ import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import kotlinx.serialization.json.Json
 import no.elhub.auth.common.ApiHeaders
-import no.elhub.auth.common.auth.AuthenticatedActorKey
 import no.elhub.auth.common.auth.AuthorizedPartyKey
-import no.elhub.auth.common.auth.UpdateRequestAuthInfoPolicy
-import no.elhub.auth.common.auth.resolveAuthenticatedActor
 import no.elhub.auth.common.auth.resolveAuthorizedParty
-import no.elhub.auth.common.auth.resolveUpdateRequestActor
 import no.elhub.auth.plugin.authorization
 import no.elhub.auth.plugin.policies.token.base.authinfo.AuthInfoPolicy
+import no.elhub.auth.v1.common.auth.AuthorizedCallerKey
+import no.elhub.auth.v1.common.auth.V1CallerPolicy
+import no.elhub.auth.v1.common.auth.resolveCaller
 
 fun Application.configureAuthorization() {
     val pdpHttpClient =
@@ -56,11 +55,11 @@ fun Application.configureAuthorization() {
             }
 
             enforce { response ->
-                // Keep the effective principal and authenticated actor separate for delegated calls.
+                // Resolve the AuthorizationParty from the PDP response and store it on call attributes
+                // so route handlers can access it via call.authorizedParty
                 val party = resolveAuthorizedParty(response.result)
                 if (party != null) {
                     attributes.put(AuthorizedPartyKey, party)
-                    resolveAuthenticatedActor(response.result)?.let { attributes.put(AuthenticatedActorKey, it) }
                     true
                 } else {
                     false
@@ -68,21 +67,19 @@ fun Application.configureAuthorization() {
             }
         }
 
-        tokenPolicy(UpdateRequestAuthInfoPolicy) {
+        tokenPolicy(V1CallerPolicy) {
             buildPayload {
                 AuthInfoPolicy.Request(
+                    senderGln = authorizationHeaders.senderGln,
+                    onBehalfOfGln = authorizationHeaders.onBehalfOfGln,
                     onBehalfOfOrganisationId = request.headers[ApiHeaders.ON_BEHALF_OF_ORGANISATION]?.ifBlank { null },
                 )
             }
 
             enforce { response ->
-                val party = resolveUpdateRequestActor(response.result)
-                if (party != null) {
-                    attributes.put(AuthorizedPartyKey, party)
-                    true
-                } else {
-                    false
-                }
+                val caller = resolveCaller(response.result) ?: return@enforce false
+                attributes.put(AuthorizedCallerKey, caller)
+                true
             }
         }
     }

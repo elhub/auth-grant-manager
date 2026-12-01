@@ -20,9 +20,9 @@ import io.mockk.mockk
 import kotlinx.serialization.json.JsonObject
 import no.elhub.auth.common.config.jsonApiContentType
 import no.elhub.auth.v0.patchJson
-import no.elhub.auth.v0.setupAppWith
 import no.elhub.auth.v1.V1_REQUESTS_PATH
 import no.elhub.auth.v1.api.common.assertUnsupportedQueryParameters
+import no.elhub.auth.v1.api.common.setupAppWith
 import no.elhub.auth.v1.api.requests.response.JsonApiGetAuthorizationRequestResponse
 import no.elhub.auth.v1.common.auth.AgentType
 import no.elhub.auth.v1.common.auth.AuthorizationAgent
@@ -65,6 +65,20 @@ class UpdateRequestRouteTest : FunSpec({
 
     beforeTest { clearMocks(handler) }
 
+    test("PATCH rejects a service actor before calling the handler") {
+        testApplication {
+            setupAppWith(AuthorizationAgent("service-1", AgentType.System)) {
+                route(V1_REQUESTS_PATH) { route(handler) }
+            }
+
+            val response = client.patchJson(path, body())
+
+            response.status shouldBe HttpStatusCode.Forbidden
+            response.body<JsonApiErrorCollection>().errors.single().status shouldBe "403"
+            coVerify(exactly = 0) { handler(any(), any(), any(), any()) }
+        }
+    }
+
     test("PATCH rejects PDF-only Accept before updating a request") {
         coEvery { handler(any(), any(), any(), any()) } returns request
 
@@ -94,7 +108,7 @@ class UpdateRequestRouteTest : FunSpec({
         }
     }
 
-    test("PATCH accepts the request and returns it with its grants and text language") {
+    test("PATCH forwards the actor and returns the approved request with its grants and text language") {
         val grant = AuthorizationGrant.new(
             type = AuthorizationGrantType.Consumable,
             sourceType = AuthorizationGrantSourceType.Request,
@@ -115,7 +129,7 @@ class UpdateRequestRouteTest : FunSpec({
         )
 
         testApplication {
-            setupAppWith(requestedOf) {
+            setupAppWith(actor = requestedOf, principal = request.requestedPrincipal) {
                 route(V1_REQUESTS_PATH) { route(handler) }
             }
 

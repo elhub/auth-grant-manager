@@ -12,7 +12,7 @@ import no.elhub.auth.v1.api.common.validateEnumListParam
 import no.elhub.auth.v1.api.common.validateQueryParameters
 import no.elhub.auth.v1.api.documents.response.ResponseAuthorizationDocumentStatus
 import no.elhub.auth.v1.api.documents.response.toGetCollectionResponse
-import no.elhub.auth.v1.common.auth.authorizedAgent
+import no.elhub.auth.v1.common.auth.authorizedCaller
 import no.elhub.auth.v1.domain.AuthorizationDocumentStatus
 import no.elhub.auth.v1.features.documents.ListDocumentsHandler
 
@@ -32,7 +32,7 @@ fun Route.route(handler: ListDocumentsHandler) {
             }
         }
 
-        val page = handler(call.authorizedAgent, pagination, domainStatuses)
+        val page = handler(call.authorizedCaller.principal, pagination, domainStatuses)
         call.respond(HttpStatusCode.OK, page.toGetCollectionResponse(statuses))
     }
 }

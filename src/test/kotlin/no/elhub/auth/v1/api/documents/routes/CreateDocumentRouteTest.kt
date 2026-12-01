@@ -27,8 +27,8 @@ import kotlinx.serialization.json.jsonPrimitive
 import no.elhub.auth.common.documents.pdf.PdfGenerator
 import no.elhub.auth.common.documents.pdf.PdfSigner
 import no.elhub.auth.v0.postJson
-import no.elhub.auth.v0.setupAppWith
 import no.elhub.auth.v1.api.common.assertUnsupportedQueryParameters
+import no.elhub.auth.v1.api.common.setupAppWith
 import no.elhub.auth.v1.api.common.toPartyIdentifier
 import no.elhub.auth.v1.api.documents.response.JsonApiGetAuthorizationDocumentResponse
 import no.elhub.auth.v1.common.AuthorizationRulesService

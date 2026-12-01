@@ -4,10 +4,11 @@ import io.ktor.server.application.Application
 import io.ktor.server.plugins.di.dependencies
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
-import no.elhub.auth.plugin.policies.token.base.authinfo.AuthInfoPolicy
 import no.elhub.auth.plugin.tokenAuthorize
 import no.elhub.auth.v1.api.documents.routes.route
 import no.elhub.auth.v1.common.AuthorizationRulesService
+import no.elhub.auth.v1.common.auth.V1CallerPolicy
+import no.elhub.auth.v1.common.metrics.DocumentRepositoryMetricsDecorator
 import no.elhub.auth.v1.features.documents.ConfirmDocumentHandler
 import no.elhub.auth.v1.features.documents.CreateDocumentHandler
 import no.elhub.auth.v1.features.documents.GetDocumentHandler
@@ -36,7 +37,7 @@ fun Application.module() {
     dependencies {
         provide<AgentRepository> { ExposedAgentRepository() }
         provide<GrantRepository> { ExposedGrantRepository(resolve()) }
-        provide<DocumentRepository> { ExposedDocumentRepository(resolve(), resolve()) }
+        provide<DocumentRepository> { DocumentRepositoryMetricsDecorator(ExposedDocumentRepository(resolve(), resolve()), resolve()) }
         provide<ChangeOfEnergySupplierDocumentHandler> {
             SupplierChangeHandlerImplementation(resolve(), resolve(), resolve())
         }
@@ -74,7 +75,7 @@ fun Application.module() {
     val listHandler: ListDocumentsHandler by dependencies
     val agentService: AgentService by dependencies
     routing {
-        tokenAuthorize(AuthInfoPolicy) {
+        tokenAuthorize(V1CallerPolicy) {
             route(V1_DOCUMENTS_PATH) {
                 route(agentService, createHandler)
                 route(getHandler)

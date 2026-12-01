@@ -132,7 +132,11 @@ class ExternalServiceStubs(private val baseUrl: String) {
             """
         {"result":{
           "tokenInfo":{"tokenStatus":"verified","partyId":"${caller.organizationNumber}","tokenType":"maskinporten"},
-          "authInfo":{"authorizedFunctions":[{"functionCode":"SELF","functionName":"BalanceSupplier"}],"actingGLN":"${caller.senderGln}"}
+          "authInfo":{
+            "authorizedFunctions":[{"functionCode":"SELF","functionName":"BalanceSupplier"}],
+            "originalSenderGLN":"${caller.senderGln}",
+            "actingGLN":"${caller.senderGln}"
+          }
         }}
         """,
         )
@@ -446,7 +450,6 @@ class ExternalServiceStubs(private val baseUrl: String) {
         const val AUTH_PERSONS_PATH = "/auth-persons"
         const val ORGANISATIONS_PATH = "/organisations"
         const val METERING_POINTS_PATH = "/metering-points-service"
-        const val END_USERS_PATH = "/end-users-service"
         const val IDP_TOKEN_PATH = "/idp/token"
         const val EDIEL_PATH = "/ediel"
         private const val SERVICE_TOKEN = "acceptance-service-token"

@@ -14,7 +14,7 @@ import no.elhub.auth.v1.api.common.validateQueryParameters
 import no.elhub.auth.v1.api.requests.request.JsonApiCreateAuthorizationRequestRequest
 import no.elhub.auth.v1.api.requests.request.validateAndReturnAuthorizationRequestSpecification
 import no.elhub.auth.v1.api.requests.response.toGetResponse
-import no.elhub.auth.v1.common.auth.authorizedAgent
+import no.elhub.auth.v1.common.auth.authorizedCaller
 import no.elhub.auth.v1.domain.AgentExternalIdentifier
 import no.elhub.auth.v1.features.requests.CreateRequestHandler
 import no.elhub.auth.v0.features.common.party.PartyService as AgentService
@@ -80,7 +80,7 @@ fun Route.route(
         val authorizationRequest =
             handler(
                 specification = specification,
-                requestedBy = call.authorizedAgent,
+                requestedBy = call.authorizedCaller.principal,
                 requestedPrincipal = requestedPrincipal,
                 requestedOf = requestedOf,
             )

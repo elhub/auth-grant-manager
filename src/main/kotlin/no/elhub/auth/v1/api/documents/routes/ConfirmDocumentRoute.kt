@@ -15,7 +15,7 @@ import no.elhub.auth.v0.features.common.toApiErrorResponse
 import no.elhub.auth.v0.features.common.toUnsupportedErrorResponse
 import no.elhub.auth.v1.api.common.validatePathId
 import no.elhub.auth.v1.api.common.validateQueryParameters
-import no.elhub.auth.v1.common.auth.authorizedAgent
+import no.elhub.auth.v1.common.auth.authorizedCaller
 import no.elhub.auth.v1.features.documents.ConfirmDocumentHandler
 
 private const val PDF_MAX_BYTES = 1L * 1024L * 1024L
@@ -50,7 +50,7 @@ fun Route.route(handler: ConfirmDocumentHandler) {
             return@put
         }
 
-        handler(id, call.authorizedAgent, signedDocument)
+        handler(id, call.authorizedCaller.principal, signedDocument)
         call.respond(HttpStatusCode.NoContent)
     }
 }
