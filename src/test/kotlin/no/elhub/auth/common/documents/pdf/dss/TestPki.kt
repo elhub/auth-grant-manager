@@ -64,7 +64,12 @@ internal class TestPki(val nationalId: String) : CertificateProvider, SignatureP
         val dn = X500Name("CN=$name")
         val now = Instant.now()
         val builder = JcaX509v3CertificateBuilder(
-            issuer?.dn ?: dn, (++serial).toBigInteger(), Date.from(now.minusSeconds(3600)), Date.from(now.plusSeconds(86400)), dn, keys.public,
+            issuer?.dn ?: dn,
+            (++serial).toBigInteger(),
+            Date.from(now.minusSeconds(3600)),
+            Date.from(now.plusSeconds(86400)),
+            dn,
+            keys.public,
         ).apply {
             val extensions = JcaX509ExtensionUtils()
             addExtension(Extension.subjectKeyIdentifier, false, extensions.createSubjectKeyIdentifier(keys.public))
@@ -91,7 +96,12 @@ internal class TestPki(val nationalId: String) : CertificateProvider, SignatureP
     }
 
     fun bankIdSign(pdf: ByteArray) = TestPdfSigner.signWithChain(
-        pdf, listOf(endUser.cert, bankCa.cert), endUser.keys.private, TestPdfSigner.SigningProfile.BASELINE_T, tsaConfig, certify = false,
+        pdf,
+        listOf(endUser.cert, bankCa.cert),
+        endUser.keys.private,
+        TestPdfSigner.SigningProfile.BASELINE_T,
+        tsaConfig,
+        certify = false,
     )
 
     override fun getElhubSigningCertificate() = elhub.cert

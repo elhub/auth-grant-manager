@@ -4,9 +4,9 @@ import eu.europa.esig.dss.enumerations.SignatureLevel
 import eu.europa.esig.dss.model.InMemoryDocument
 import eu.europa.esig.dss.pades.PAdESSignatureParameters
 import eu.europa.esig.dss.pades.signature.PAdESService
-import eu.europa.esig.dss.spi.x509.tsp.TSPSource
 import eu.europa.esig.dss.service.crl.OnlineCRLSource
 import eu.europa.esig.dss.spi.client.http.MemoryDataLoader
+import eu.europa.esig.dss.spi.x509.tsp.TSPSource
 
 /**
  * Simulates what Idura says they do with Elhub-signed documents before the end user signs with BankID:

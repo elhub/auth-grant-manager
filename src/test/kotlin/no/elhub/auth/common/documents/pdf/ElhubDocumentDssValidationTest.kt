@@ -3,7 +3,6 @@ package no.elhub.auth.common.documents.pdf
 import eu.europa.esig.dss.enumerations.SignatureLevel
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import no.elhub.auth.common.documents.pdf.dss.DssDiagnostics
 import no.elhub.auth.common.documents.pdf.dss.DssReport
@@ -11,7 +10,6 @@ import no.elhub.auth.common.documents.pdf.dss.IduraSimulator
 import no.elhub.auth.common.documents.pdf.dss.InMemoryDssTspSource
 import no.elhub.auth.common.documents.pdf.dss.OfflineDssEnvironment
 import no.elhub.auth.common.documents.pdf.dss.TestPki
-import no.elhub.auth.v0.features.documents.TestPdfSigner
 
 /** See build/dss-diagnostics/<scenario>/ for the resulting PDFs and DSS reports. */
 class ElhubDocumentDssValidationTest : FunSpec({
