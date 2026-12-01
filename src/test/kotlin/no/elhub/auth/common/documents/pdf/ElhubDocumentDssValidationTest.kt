@@ -76,7 +76,6 @@ class ElhubDocumentDssValidationTest : FunSpec({
         service.validateSignaturesAndReturnSignatory(final, original) shouldBe PdfSignatory(pki.nationalId)
     }
 
-    
     mapOf(
         "bankid-signed-signicat.pdf" to SignatureLevel.PAdES_BASELINE_LT,
         "bankid-signed-with-seal.pdf" to SignatureLevel.PAdES_BASELINE_LTA,
