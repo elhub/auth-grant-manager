@@ -8,6 +8,7 @@ import no.elhub.auth.common.integrations.ediel.EdielRedirectClient
 import no.elhub.auth.plugin.tokenAuthorize
 import no.elhub.auth.v1.api.requests.routes.route
 import no.elhub.auth.v1.common.auth.V1CallerPolicy
+import no.elhub.auth.v1.common.metrics.RequestRepositoryMetricsDecorator
 import no.elhub.auth.v1.features.requests.CreateRequestHandler
 import no.elhub.auth.v1.features.requests.GetRequestHandler
 import no.elhub.auth.v1.features.requests.ListRequestsHandler
@@ -31,7 +32,7 @@ fun Application.requestsModule() {
     }
 
     dependencies {
-        provide<RequestRepository> { ExposedRequestRepository(resolve(), resolve()) }
+        provide<RequestRepository> { RequestRepositoryMetricsDecorator(ExposedRequestRepository(resolve(), resolve()), resolve()) }
         provide<ChangeOfEnergySupplierRequestHandler> {
             SupplierChangeHandlerImplementation(resolve(), resolve(), resolve())
         }

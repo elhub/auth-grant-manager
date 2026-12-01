@@ -3,6 +3,7 @@ package no.elhub.auth.v1
 import io.ktor.server.application.Application
 import io.ktor.server.plugins.di.dependencies
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry
+import no.elhub.auth.v1.common.metrics.V1AuthorizationEventMetrics
 import no.elhub.auth.v1.common.metrics.V1AuthorizationMetrics
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -19,5 +20,8 @@ fun Application.metricsModule() {
         "v1.metrics.refreshInterval must be positive and finite"
     }
 
+    dependencies {
+        provide<V1AuthorizationEventMetrics> { V1AuthorizationEventMetrics(resolve<PrometheusMeterRegistry>()) }
+    }
     V1AuthorizationMetrics(registry).start(this, interval)
 }

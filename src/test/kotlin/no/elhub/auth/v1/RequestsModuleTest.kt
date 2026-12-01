@@ -9,6 +9,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.config.MapApplicationConfig
 import io.ktor.server.plugins.di.dependencies
 import io.ktor.server.testing.testApplication
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import io.mockk.mockk
 import no.elhub.auth.common.config.configureAuthorization
 import no.elhub.auth.common.config.configureSerialization
@@ -17,6 +18,7 @@ import no.elhub.auth.common.integrations.ediel.EdielRedirectClient
 import no.elhub.auth.v0.features.businessprocesses.structuredata.meteringpoints.MeteringPointsService
 import no.elhub.auth.v0.features.businessprocesses.structuredata.organisations.OrganisationsService
 import no.elhub.auth.v1.common.AuthorizationRulesService
+import no.elhub.auth.v1.common.metrics.V1AuthorizationEventMetrics
 import no.elhub.auth.v1.repositories.AgentRepository
 import no.elhub.auth.v1.repositories.ExposedAgentRepository
 import no.elhub.auth.v1.repositories.ExposedGrantRepository
@@ -62,6 +64,7 @@ class RequestsModuleTest : FunSpec({
                         provide<OrganisationsService> { mockk<OrganisationsService>() }
                         provide<AgentRepository> { ExposedAgentRepository() }
                         provide<AuthorizationRulesService> { mockk<AuthorizationRulesService>() }
+                        provide<V1AuthorizationEventMetrics> { V1AuthorizationEventMetrics(SimpleMeterRegistry()) }
                         provide<GrantRepository> { ExposedGrantRepository(resolve()) }
                     }
                     requestsModule()
@@ -91,6 +94,7 @@ class RequestsModuleTest : FunSpec({
                     provide<OrganisationsService> { mockk<OrganisationsService>() }
                     provide<AgentRepository> { ExposedAgentRepository() }
                     provide<AuthorizationRulesService> { mockk<AuthorizationRulesService>() }
+                    provide<V1AuthorizationEventMetrics> { V1AuthorizationEventMetrics(SimpleMeterRegistry()) }
                     provide<GrantRepository> { ExposedGrantRepository(resolve()) }
                 }
                 requestsModule()
@@ -119,6 +123,7 @@ class RequestsModuleTest : FunSpec({
                     provide<OrganisationsService> { mockk<OrganisationsService>() }
                     provide<AgentRepository> { ExposedAgentRepository() }
                     provide<AuthorizationRulesService> { mockk<AuthorizationRulesService>() }
+                    provide<V1AuthorizationEventMetrics> { V1AuthorizationEventMetrics(SimpleMeterRegistry()) }
                     provide<GrantRepository> { ExposedGrantRepository(resolve()) }
                 }
                 requestsModule()
