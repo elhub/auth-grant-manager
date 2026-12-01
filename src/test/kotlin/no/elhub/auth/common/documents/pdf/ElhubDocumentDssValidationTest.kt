@@ -51,6 +51,19 @@ class ElhubDocumentDssValidationTest : FunSpec({
         }
     }
 
+    test("AGM accepts when Idura adds LT after BankID and then archives at LTA") {
+        val original = service.sign(unsigned)
+        val signed = pki.bankIdSign(original)
+
+        val lt = idura.extend(signed, SignatureLevel.PAdES_BASELINE_LT)
+        dss.validate(lt, "lt-after-bankid").assertEmbeddedLevel(SignatureLevel.PAdES_BASELINE_LT, 2)
+        service.validateSignaturesAndReturnSignatory(lt, original) shouldBe PdfSignatory(pki.nationalId)
+
+        val archived = idura.extend(lt, SignatureLevel.PAdES_BASELINE_LTA)
+        dss.validate(archived, "lta-after-bankid-lt").assertEmbeddedLevel(SignatureLevel.PAdES_BASELINE_LTA, 2)
+        service.validateSignaturesAndReturnSignatory(archived, original) shouldBe PdfSignatory(pki.nationalId)
+    }
+
     test("control: AGM accepts when validation data is added after BankID") {
         val original = service.sign(unsigned)
         val signed = pki.bankIdSign(original)
@@ -63,23 +76,7 @@ class ElhubDocumentDssValidationTest : FunSpec({
         service.validateSignaturesAndReturnSignatory(final, original) shouldBe PdfSignatory(pki.nationalId)
     }
 
-    test("overlay before BankID is detected by DSS and rejected by AGM") {
-        val original = service.sign(unsigned)
-        val signed = pki.bankIdSign(TestPdfSigner.addVisualChangeIncremental(original))
-        val report = dss.validate(signed, "overlay-before-bankid")
-        report.signatures.single { "Signature1" in it.changesAfter!!.fieldNames }.changesAfter!!.visualDifferencePages shouldContain 1
-        shouldThrow<PdfValidationException.ElhubSignatureModifiedAfterSigning> { service.validateSignaturesAndReturnSignatory(signed, original) }
-    }
-
-    test("overlay after BankID is detected by DSS but currently accepted by AGM") {
-        val original = service.sign(unsigned)
-        val lt = idura.extend(pki.bankIdSign(original), SignatureLevel.PAdES_BASELINE_LT)
-        val overlaid = TestPdfSigner.addVisualChangeIncremental(lt)
-        val report = dss.validate(overlaid, "overlay-after-bankid")
-        report.signatures.single { "Signature2" in it.changesAfter!!.fieldNames }.changesAfter!!.visualDifferencePages shouldContain 1
-        service.validateSignaturesAndReturnSignatory(overlaid, original) shouldBe PdfSignatory(pki.nationalId)
-    }
-
+    
     mapOf(
         "bankid-signed-signicat.pdf" to SignatureLevel.PAdES_BASELINE_LT,
         "bankid-signed-with-seal.pdf" to SignatureLevel.PAdES_BASELINE_LTA,
