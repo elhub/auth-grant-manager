@@ -531,12 +531,16 @@ private fun Errors.toApiErrorResponse() =
 
         is DocumentPreparationError.MeteringPointsServiceFailure -> {
             logger.error("Failed to fetch requested metering points: {}", clientError)
-            toInternalServerApiErrorResponse()
+            when (clientError) {
+                ClientError.ServiceUnavailable -> toDependencyUnavailableApiErrorResponse()
+                else -> toInternalServerApiErrorResponse()
+            }
         }
 
         is DocumentPreparationError.RequestedPrincipalLookupFailure -> {
             when (clientError) {
                 ClientError.NotFound -> toValidationApiErrorResponse("The requested principal could not be found")
+                ClientError.ServiceUnavailable -> toDependencyUnavailableApiErrorResponse()
 
                 else -> {
                     logger.error("Failed to resolve Elhub internal organisation ID: {}", clientError)
@@ -548,6 +552,7 @@ private fun Errors.toApiErrorResponse() =
         is DocumentPreparationError.RequestedByLookupFailure -> {
             when (clientError) {
                 ClientError.NotFound -> toValidationApiErrorResponse("The requested by could not be found")
+                ClientError.ServiceUnavailable -> toDependencyUnavailableApiErrorResponse()
 
                 else -> {
                     logger.error("Failed to resolve requested by data: {}", clientError)
@@ -559,6 +564,7 @@ private fun Errors.toApiErrorResponse() =
         is DocumentPreparationError.RequestedPrincipalNameLookupFailure -> {
             when (clientError) {
                 ClientError.NotFound -> toValidationApiErrorResponse("The requested principal could not be found")
+                ClientError.ServiceUnavailable -> toDependencyUnavailableApiErrorResponse()
 
                 else -> {
                     logger.error("Failed to resolve requested principal data: {}", clientError)

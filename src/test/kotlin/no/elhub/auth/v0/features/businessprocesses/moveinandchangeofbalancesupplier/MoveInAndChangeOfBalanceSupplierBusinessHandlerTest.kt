@@ -16,6 +16,7 @@ import kotlinx.datetime.plus
 import no.elhub.auth.common.TRACE_ID_MDC_KEY
 import no.elhub.auth.common.auth.AuthorizationParty
 import no.elhub.auth.common.auth.PartyType
+import no.elhub.auth.common.integrations.DependencyUnavailableException
 import no.elhub.auth.common.structuredata.endusers.EndUserAttributes
 import no.elhub.auth.common.structuredata.endusers.EndUserResponse
 import no.elhub.auth.common.structuredata.endusers.EndUserType
@@ -141,6 +142,73 @@ class MoveInAndChangeOfBalanceSupplierBusinessHandlerTest :
 
         afterTest {
             MDC.remove(TRACE_ID_MDC_KEY)
+        }
+
+        listOf("request", "document").forEach { creation ->
+            val services = listOf("MeteringPoints", "Organisations", "Strompris") +
+                if (creation == "request") listOf("Ediel") else emptyList()
+            services.forEach { service ->
+                test("$creation validation propagates $service unavailability") {
+                    val unavailableMeteringPoints = mockk<MeteringPointsService>()
+                    val unavailableOrganisations = mockk<OrganisationsService>()
+                    val unavailableStrompris = mockk<StromprisService>()
+                    val unavailableEdiel = mockk<EdielService>()
+                    coEvery { unavailableMeteringPoints.getMeteringPointById(any()) } returns Either.Left(ClientError.ServiceUnavailable)
+                    coEvery { unavailableOrganisations.getPartyByIdAndPartyType(any(), any()) } returns Either.Left(ClientError.ServiceUnavailable)
+                    coEvery { unavailableStrompris.getProductsByOrganizationNumber(any()) } returns Either.Left(ClientError.ServiceUnavailable)
+                    coEvery { unavailableEdiel.getPartyRedirect(any()) } returns Either.Left(ClientError.ServiceUnavailable)
+
+                    val handlerWithUnavailableService = MoveInAndChangeOfBalanceSupplierBusinessHandler(
+                        endUsersService = mockkEndUsersService,
+                        meteringPointsService = if (service == "MeteringPoints") unavailableMeteringPoints else meteringPointsService,
+                        organisationsService = if (service == "Organisations") unavailableOrganisations else organisationsService,
+                        stromprisService = unavailableStrompris,
+                        edielService = if (service == "Ediel") unavailableEdiel else edielService,
+                        edielEnvironment = EdielEnvironment.PRODUCTION,
+                        validateRedirectUriFeature = true,
+                        validateBalanceSupplierContractName = service == "Strompris",
+                    )
+                    val error = shouldThrow<DependencyUnavailableException> {
+                        if (creation == "request") {
+                            handlerWithUnavailableService.validateAndReturnRequestCommand(
+                                CreateRequestBusinessModel(
+                                    authorizedParty = AUTHORIZED_PARTY,
+                                    requestType = AuthorizationRequest.Type.MoveInAndChangeOfBalanceSupplierForPerson,
+                                    requestedBy = VALID_PARTY,
+                                    requestedFrom = ANOTHER_END_USER,
+                                    meta = CreateRequestBusinessMeta(
+                                        requestedFromName = "From",
+                                        requestedForMeteringPointId = VALID_METERING_POINT_1,
+                                        requestedForMeteringPointAddress = "addr",
+                                        balanceSupplierName = "Supplier",
+                                        balanceSupplierContractName = "Contract",
+                                        moveInDate = VALID_MOVEIN_DATE,
+                                        redirectURI = "https://example.com",
+                                    ),
+                                )
+                            )
+                        } else {
+                            handlerWithUnavailableService.validateAndReturnDocumentCommand(
+                                CreateDocumentBusinessModel(
+                                    authorizedParty = AUTHORIZED_PARTY,
+                                    documentType = AuthorizationDocument.Type.MoveInAndChangeOfBalanceSupplierForPerson,
+                                    requestedBy = VALID_PARTY,
+                                    requestedFrom = ANOTHER_END_USER,
+                                    meta = CreateDocumentBusinessMeta(
+                                        requestedFromName = "From",
+                                        requestedForMeteringPointId = VALID_METERING_POINT_1,
+                                        requestedForMeteringPointAddress = "addr",
+                                        balanceSupplierName = "Supplier",
+                                        balanceSupplierContractName = "Contract",
+                                        moveInDate = VALID_MOVEIN_DATE,
+                                    ),
+                                )
+                            )
+                        }
+                    }
+                    error.service shouldBe service
+                }
+            }
         }
 
         test("request validation allows missing moveInDate") {

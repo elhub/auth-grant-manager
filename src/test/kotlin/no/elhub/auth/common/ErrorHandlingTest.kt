@@ -248,6 +248,10 @@ class ErrorHandlingTest : FunSpec({
             "The request could not be completed because a dependent service is temporarily unavailable. Please try again later.",
         ),
     ) + listOf(
+        DocumentPreparationError.MeteringPointsServiceFailure(ClientError.ServiceUnavailable),
+        DocumentPreparationError.RequestedPrincipalLookupFailure(ClientError.ServiceUnavailable),
+        DocumentPreparationError.RequestedByLookupFailure(ClientError.ServiceUnavailable),
+        DocumentPreparationError.RequestedPrincipalNameLookupFailure(ClientError.ServiceUnavailable),
         RequestPreparationError.MeteringPointsServiceFailure(ClientError.ServiceUnavailable),
         RequestPreparationError.RequestedPrincipalLookupFailure(ClientError.ServiceUnavailable),
         RequestPreparationError.RequestedByLookupFailure(ClientError.ServiceUnavailable),

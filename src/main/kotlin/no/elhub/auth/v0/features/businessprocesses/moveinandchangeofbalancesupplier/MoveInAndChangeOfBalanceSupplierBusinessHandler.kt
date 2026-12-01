@@ -7,6 +7,7 @@ import arrow.core.raise.either
 import arrow.core.right
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.plus
+import no.elhub.auth.common.integrations.DependencyUnavailableException
 import no.elhub.auth.common.structuredata.organisations.PartyStatus
 import no.elhub.auth.common.structuredata.organisations.PartyType
 import no.elhub.auth.v0.features.businessprocesses.BusinessProcessError
@@ -96,11 +97,11 @@ class MoveInAndChangeOfBalanceSupplierBusinessHandler(
         val redirectUriFromEdiel = edielService.getPartyRedirect(model.requestedBy.id).mapLeft { err ->
             return when (err) {
                 ClientError.NotFound -> MoveInAndChangeOfBalanceSupplierValidationError.InvalidRedirectURI.left()
+                ClientError.ServiceUnavailable -> throw DependencyUnavailableException("Ediel")
 
                 ClientError.BadRequest,
                 ClientError.Unauthorized,
                 ClientError.ServerError,
-                ClientError.ServiceUnavailable,
                 is ClientError.UnexpectedError -> MoveInAndChangeOfBalanceSupplierValidationError.UnexpectedError.left()
             }
         }.getOrElse { return MoveInAndChangeOfBalanceSupplierValidationError.UnexpectedError.left() }
@@ -183,11 +184,11 @@ class MoveInAndChangeOfBalanceSupplierBusinessHandler(
         ).mapLeft { err ->
             return when (err) {
                 ClientError.NotFound -> MoveInAndChangeOfBalanceSupplierValidationError.MeteringPointNotFound.left()
+                ClientError.ServiceUnavailable -> throw DependencyUnavailableException("MeteringPoints")
 
                 ClientError.BadRequest,
                 ClientError.Unauthorized,
                 ClientError.ServerError,
-                ClientError.ServiceUnavailable,
                 is ClientError.UnexpectedError -> MoveInAndChangeOfBalanceSupplierValidationError.UnexpectedError.left()
             }
         }.getOrElse { return MoveInAndChangeOfBalanceSupplierValidationError.MeteringPointNotFound.left() }
@@ -232,11 +233,11 @@ class MoveInAndChangeOfBalanceSupplierBusinessHandler(
             .mapLeft { err ->
                 return when (err) {
                     ClientError.NotFound -> MoveInAndChangeOfBalanceSupplierValidationError.RequestedByNotFound.left()
+                    ClientError.ServiceUnavailable -> throw DependencyUnavailableException("Organisations")
 
                     ClientError.BadRequest,
                     ClientError.Unauthorized,
                     ClientError.ServerError,
-                    ClientError.ServiceUnavailable,
                     is ClientError.UnexpectedError -> MoveInAndChangeOfBalanceSupplierValidationError.UnexpectedError.left()
                 }
             }
@@ -254,11 +255,11 @@ class MoveInAndChangeOfBalanceSupplierBusinessHandler(
                 stromprisService.getProductsByOrganizationNumber(organizationNumber).mapLeft { err ->
                     return when (err) {
                         ClientError.NotFound -> MoveInAndChangeOfBalanceSupplierValidationError.ContractsNotFound.left()
+                        ClientError.ServiceUnavailable -> throw DependencyUnavailableException("Strompris")
 
                         ClientError.BadRequest,
                         ClientError.Unauthorized,
                         ClientError.ServerError,
-                        ClientError.ServiceUnavailable,
                         is ClientError.UnexpectedError -> MoveInAndChangeOfBalanceSupplierValidationError.UnexpectedError.left()
                     }
                 }
