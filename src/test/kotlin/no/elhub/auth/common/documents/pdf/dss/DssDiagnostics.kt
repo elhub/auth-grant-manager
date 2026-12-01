@@ -28,6 +28,9 @@ class DssDiagnostics(
             scenario = scenario,
             revisions = PdfRevisionLayout.describe(pdf),
             tokens = tokens(reports),
+            revocationOrigins = reports.diagnosticData.signatures.flatMap { signature ->
+                signature.foundRevocations().relatedRevocationData.flatMap { it.origins }
+            }.map { it.name }.toSet(),
         )
         write(scenario, pdf, reports, report)
         return report
@@ -93,6 +96,7 @@ data class DssReport(
     val scenario: String,
     val revisions: List<PdfRevisionLayout.Revision>,
     val tokens: List<DssToken>,
+    val revocationOrigins: Set<String>,
 ) {
     val signatures get() = tokens.filter { it.kind == DssToken.Kind.SIGNATURE }
     val documentTimestamps get() = tokens.filter { it.kind == DssToken.Kind.DOCUMENT_TIMESTAMP }
@@ -109,14 +113,7 @@ data class DssReport(
             if (token.errors.isNotEmpty()) appendLine("  errors:      ${token.errors}")
             token.changesAfter?.let { changes ->
                 appendLine("  field(s):    ${changes.fieldNames}")
-                appendLine("  changes in later revisions:")
-                appendLine("    extension (DSS/timestamps): ${changes.extensionChanges}")
-                appendLine("    signature/form fill:        ${changes.signatureOrFormFillChanges}")
-                appendLine("    annotations:                ${changes.annotationChanges}")
-                appendLine("    undefined (suspicious):     ${changes.undefinedChanges}")
-                appendLine("    visual difference pages:    ${changes.visualDifferencePages}")
-                appendLine("    annotation overlap pages:   ${changes.annotationOverlapPages}")
-                appendLine("    page difference pages:      ${changes.pageDifferencePages}")
+                appendLine("  undefined changes: ${changes.undefinedChanges.size}; visual difference pages: ${changes.visualDifferencePages}")
             }
         }
     }
@@ -166,7 +163,7 @@ object PdfRevisionLayout {
         "VRI" to Regex("""/VRI\b"""),
         "CRLs" to Regex("""/CRLs\b"""),
         "OCSPs" to Regex("""/OCSPs\b"""),
-        "Page" to Regex("""/Type\s*/Page\b"""),
+        "Page dictionary" to Regex("""/Type\s*/Page\b"""),
         "Widget" to Regex("""/Subtype\s*/Widget\b"""),
         "Annotation" to Regex("""/Subtype\s*/(Text|FreeText|Square|Circle|Stamp|Ink|Line|Polygon|Highlight)\b"""),
     )
