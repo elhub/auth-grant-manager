@@ -17,6 +17,7 @@ internal fun resolveCaller(response: AuthInfoPolicy.Response): AuthorizedCaller?
     val principal = resolveAuthorizedParty(response) ?: return null
     val actor = when (principal.type) {
         AgentType.Person, AgentType.System -> principal
+
         AgentType.Organization -> {
             val personId = response.authInfo?.originalId?.takeIf { it.isNotBlank() } ?: return null
             AuthorizationAgent(personId, AgentType.Person)

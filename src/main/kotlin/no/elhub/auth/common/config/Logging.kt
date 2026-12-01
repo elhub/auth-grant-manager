@@ -9,6 +9,7 @@ import io.ktor.server.request.httpMethod
 import io.ktor.server.request.path
 import no.elhub.auth.common.TRACE_ID_MDC_KEY
 import no.elhub.auth.common.api.openapi.API_PATH_OPENAPI
+import no.elhub.auth.v1.common.auth.AuthorizedCallerKey
 import org.slf4j.event.Level
 
 fun Application.configureLogging() {
@@ -31,7 +32,9 @@ fun Application.configureLogging() {
             val method = call.request.httpMethod.value
             val uri = call.request.path()
             val durationMs = call.processingTimeMillis()
-            "status=$status method=$method uri=$uri durationMs=$durationMs"
+            val message = "status=$status method=$method uri=$uri durationMs=$durationMs"
+            val (actor, principal) = call.attributes.getOrNull(AuthorizedCallerKey) ?: return@format message
+            "actor=${actor.type}:${actor.id} principal=${principal.type}:${principal.id} $message"
         }
     }
 }
