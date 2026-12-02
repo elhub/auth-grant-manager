@@ -326,7 +326,6 @@ class ExposedGrantRepository(
             it[AuthorizationAuditLogTable.changedByPrincipal] = principal.id
             it[AuthorizationAuditLogTable.changedByActor] = actor.id
             it[valueChanged] = "status"
-            it[valueBefore] = row[AuthorizationGrantTable.status].name
             it[valueAfter] = target.name
         }
 
@@ -462,7 +461,6 @@ object AuthorizationAuditLogTable : Table("auth_v1.authorization_audit_log") {
     val changedByPrincipal = javaUUID("changed_by_principal").references(AuthorizationAgentTable.id)
     val changedByActor = javaUUID("changed_by_actor").references(AuthorizationAgentTable.id)
     val valueChanged = varchar("value_changed", 64).nullable()
-    val valueBefore = varchar("value_before", 255).nullable()
     val valueAfter = varchar("value_after", 255).nullable()
     val message = text("message").nullable()
 

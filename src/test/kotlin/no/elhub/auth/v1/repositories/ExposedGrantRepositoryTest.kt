@@ -729,7 +729,6 @@ class ExposedGrantRepositoryTest : FunSpec({
             agentRepository.find(audit[AuthorizationAuditLogTable.changedByPrincipal].toKotlinUuid()).toAuthorizationAgent() shouldBe changedBy
             agentRepository.find(audit[AuthorizationAuditLogTable.changedByActor].toKotlinUuid()).toAuthorizationAgent() shouldBe changedByActor
             audit[AuthorizationAuditLogTable.valueChanged] shouldBe "status"
-            audit[AuthorizationAuditLogTable.valueBefore] shouldBe "Active"
             audit[AuthorizationAuditLogTable.valueAfter] shouldBe status.name
             audit[AuthorizationAuditLogTable.message] shouldBe null
 
@@ -809,7 +808,6 @@ class ExposedGrantRepositoryTest : FunSpec({
             val audit = auditRows(grant.id).single()
             agentRepository.find(audit[AuthorizationAuditLogTable.changedByPrincipal].toKotlinUuid()).toAuthorizationAgent() shouldBe grant.grantedTo
             agentRepository.find(audit[AuthorizationAuditLogTable.changedByActor].toKotlinUuid()).toAuthorizationAgent() shouldBe changedByActor
-            audit[AuthorizationAuditLogTable.valueBefore] shouldBe "Active"
             audit[AuthorizationAuditLogTable.valueAfter] shouldBe "Revoked"
             withTransaction {
                 val row = AuthorizationGrantTable.selectAll().where { AuthorizationGrantTable.id eq grant.id }.single()
