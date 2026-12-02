@@ -55,14 +55,16 @@ fun Route.route(handler: UpdateGrantHandler) {
         }
 
         call.requireAcceptableJsonResponse()
+        val caller = call.authorizedCaller
         val updated = handler(
             id = id,
-            authorizedAgent = call.authorizedCaller.principal,
+            authorizedPrincipal = caller.principal,
             status = request.data.attributes.status,
             type = when (request.data.type) {
                 GrantResourceType.ConsumableGrant -> AuthorizationGrantType.Consumable
                 GrantResourceType.PersistentGrant -> AuthorizationGrantType.Persistent
             },
+            authorizedActor = caller.actor,
         )
         call.respond(HttpStatusCode.OK, updated.toGetResponse())
     }

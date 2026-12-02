@@ -68,7 +68,7 @@ class UpdateGrantRouteTest : FunSpec({
     beforeTest { clearMocks(handler) }
 
     test("PATCH rejects PDF-only Accept before updating a grant") {
-        coEvery { handler(any(), any(), any(), any()) } returns grant
+        coEvery { handler(any(), any(), any(), any(), any()) } returns grant
 
         testApplication {
             setupAppWith(system) { route(V1_GRANTS_PATH) { route(handler) } }
@@ -82,7 +82,7 @@ class UpdateGrantRouteTest : FunSpec({
             response.status shouldBe HttpStatusCode.NotAcceptable
             response.contentType() shouldBe jsonApiContentType
             Json.decodeFromString<JsonApiErrorCollection>(response.bodyAsText()).errors.single().status shouldBe "406"
-            coVerify(exactly = 0) { handler(any(), any(), any(), any()) }
+            coVerify(exactly = 0) { handler(any(), any(), any(), any(), any()) }
         }
     }
 
@@ -94,12 +94,12 @@ class UpdateGrantRouteTest : FunSpec({
 
             assertUnsupportedQueryParameters(client, path, method = HttpMethod.Patch)
 
-            coVerify(exactly = 0) { handler(any(), any(), any(), any()) }
+            coVerify(exactly = 0) { handler(any(), any(), any(), any(), any()) }
         }
     }
 
     test("PATCH consumes a grant and returns it as JSON:API") {
-        coEvery { handler(id, system, AuthorizationGrantStatus.Exhausted, AuthorizationGrantType.Consumable) } returns
+        coEvery { handler(id, system, AuthorizationGrantStatus.Exhausted, AuthorizationGrantType.Consumable, system) } returns
             grant.copy(status = AuthorizationGrantStatus.Exhausted)
 
         testApplication {
@@ -122,17 +122,18 @@ class UpdateGrantRouteTest : FunSpec({
             data.relationships.principal.data.id shouldBe principal.id
             data.links.self shouldBe path
             coVerify(exactly = 1) {
-                handler(id, system, AuthorizationGrantStatus.Exhausted, AuthorizationGrantType.Consumable)
+                handler(id, system, AuthorizationGrantStatus.Exhausted, AuthorizationGrantType.Consumable, system)
             }
         }
     }
 
-    test("PATCH revokes a persistent grant as its principal") {
-        coEvery { handler(id, principal, AuthorizationGrantStatus.Revoked, AuthorizationGrantType.Persistent) } returns
-            grant.copy(type = AuthorizationGrantType.Persistent, status = AuthorizationGrantStatus.Revoked)
+    test("PATCH revokes a persistent grant with separate actor and organisation principal") {
+        val organisation = AuthorizationAgent("999888771", AgentType.Organization)
+        coEvery { handler(id, organisation, AuthorizationGrantStatus.Revoked, AuthorizationGrantType.Persistent, principal) } returns
+            grant.copy(principal = organisation, type = AuthorizationGrantType.Persistent, status = AuthorizationGrantStatus.Revoked)
 
         testApplication {
-            setupAppWith(principal) {
+            setupAppWith(actor = principal, principal = organisation) {
                 route(V1_GRANTS_PATH) { route(handler) }
             }
 
@@ -143,7 +144,7 @@ class UpdateGrantRouteTest : FunSpec({
             data.type shouldBe GrantResourceType.PersistentGrant
             data.attributes.status shouldBe AuthorizationGrantStatus.Revoked
             coVerify(exactly = 1) {
-                handler(id, principal, AuthorizationGrantStatus.Revoked, AuthorizationGrantType.Persistent)
+                handler(id, organisation, AuthorizationGrantStatus.Revoked, AuthorizationGrantType.Persistent, principal)
             }
         }
     }
@@ -155,7 +156,7 @@ class UpdateGrantRouteTest : FunSpec({
             status = AuthorizationGrantStatus.Pending,
             validFrom = Instant.parse("2099-01-01T00:00:00Z"),
         )
-        coEvery { repository.update(id, AuthorizationGrantStatus.Exhausted) } throws
+        coEvery { repository.update(id, AuthorizationGrantStatus.Exhausted, system, system) } throws
             RepositoryWriteError.ConflictError("Cannot exhaust a pending grant")
 
         testApplication {
@@ -171,7 +172,7 @@ class UpdateGrantRouteTest : FunSpec({
             error.title shouldBe "Invalid status transition"
             error.detail shouldBe
                 "Only pending or active AuthorizationGrants may be revoked, and only active consumable grants may be exhausted."
-            coVerify(exactly = 1) { repository.update(id, AuthorizationGrantStatus.Exhausted) }
+            coVerify(exactly = 1) { repository.update(id, AuthorizationGrantStatus.Exhausted, system, system) }
         }
     }
 
@@ -195,7 +196,7 @@ class UpdateGrantRouteTest : FunSpec({
 
                 response.status shouldBe HttpStatusCode.UnprocessableEntity
                 response.body<JsonApiErrorCollection>().errors.single().status shouldBe "422"
-                coVerify(exactly = 0) { handler(any(), any(), any(), any()) }
+                coVerify(exactly = 0) { handler(any(), any(), any(), any(), any()) }
             }
         }
     }
@@ -210,7 +211,7 @@ class UpdateGrantRouteTest : FunSpec({
 
             response.status shouldBe HttpStatusCode.UnprocessableEntity
             response.body<JsonApiErrorCollection>().errors.single().status shouldBe "422"
-            coVerify(exactly = 0) { handler(any(), any(), any(), any()) }
+            coVerify(exactly = 0) { handler(any(), any(), any(), any(), any()) }
         }
     }
 
@@ -223,7 +224,7 @@ class UpdateGrantRouteTest : FunSpec({
         IllegalStateException("boom") to HttpStatusCode.InternalServerError,
     ).forEach { (error, status) ->
         test("PATCH returns ${status.value} for ${error::class.simpleName}") {
-            coEvery { handler(id, system, AuthorizationGrantStatus.Exhausted, AuthorizationGrantType.Consumable) } throws error
+            coEvery { handler(id, system, AuthorizationGrantStatus.Exhausted, AuthorizationGrantType.Consumable, system) } throws error
 
             testApplication {
                 setupAppWith(system) {
@@ -240,7 +241,7 @@ class UpdateGrantRouteTest : FunSpec({
                 response.contentType()?.withoutParameters() shouldBe ContentType.Application.Json
                 response.body<JsonApiErrorCollection>().errors.single().status shouldBe status.value.toString()
                 coVerify(exactly = 1) {
-                    handler(id, system, AuthorizationGrantStatus.Exhausted, AuthorizationGrantType.Consumable)
+                    handler(id, system, AuthorizationGrantStatus.Exhausted, AuthorizationGrantType.Consumable, system)
                 }
             }
         }

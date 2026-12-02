@@ -30,6 +30,7 @@ import no.elhub.auth.v1.domain.PermissionCapability
 import no.elhub.auth.v1.domain.ResourceConstraint
 import no.elhub.auth.v1.domain.ResourceType
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -37,7 +38,9 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
+import kotlin.uuid.toKotlinUuid
 import no.elhub.auth.v0.features.common.party.AuthorizationPartyTable as AuthorizationAgentTable
+import no.elhub.auth.v0.features.grants.common.toAuthorizationParty as toAuthorizationAgent
 
 class ExposedGrantRepositoryTest : FunSpec({
     extension(PostgresTestContainerExtension())
@@ -58,6 +61,10 @@ class ExposedGrantRepositoryTest : FunSpec({
     val past = Instant.parse("2000-01-01T00:00:00Z")
 
     fun agent(type: AgentType) = AuthorizationAgent(Uuid.random().toString(), type)
+
+    suspend fun auditRows(grantId: Uuid) = withTransaction {
+        AuthorizationAuditLogTable.selectAll().where { AuthorizationAuditLogTable.grantId eq grantId }.toList()
+    }
 
     val constrained = GrantedAuthorizationScope(
         capability = PermissionCapability.Write,
@@ -611,6 +618,7 @@ class ExposedGrantRepositoryTest : FunSpec({
         assertGrant(repository.find(grant.id), grant)
         assertGrant(repository.findBySourceIds(grant.sourceType, listOf(grant.sourceId)).getValue(grant.sourceId).single(), grant)
         agentRepository.findOrInsert(grant.principal.type, grant.principal.id) shouldBe existing
+        auditRows(grant.id) shouldBe emptyList()
         withTransaction {
             AuthorizationAgentTable.selectAll().where { AuthorizationAgentTable.partyId eq grant.principal.id }.count() shouldBe 1L
         }
@@ -661,6 +669,7 @@ class ExposedGrantRepositoryTest : FunSpec({
 
                 repository.insert(grant) shouldBe grant
                 repository.find(grant.id) shouldBe grant
+                auditRows(grant.id) shouldBe emptyList()
             }
         }
     }
@@ -708,16 +717,37 @@ class ExposedGrantRepositoryTest : FunSpec({
         legalTransitions.forEach { (type, status) ->
             val grant = insertGrant(type = type, scopes = listOf(constrained, unconstrained))
 
-            val result = repository.update(grant.id, status)
+            val changedBy = if (status == AuthorizationGrantStatus.Exhausted) agent(AgentType.System) else grant.principal
+            val changedByActor = if (status == AuthorizationGrantStatus.Exhausted) changedBy else agent(AgentType.Person)
+            val result = repository.update(grant.id, status, changedBy, changedByActor)
 
             result.updatedAt shouldBeGreaterThan grant.updatedAt
             assertGrant(result, grant.copy(status = status, updatedAt = result.updatedAt))
             assertGrant(repository.find(grant.id), result)
+            val audit = auditRows(grant.id).single()
+            audit[AuthorizationAuditLogTable.changedAt] shouldBe result.updatedAt
+            agentRepository.find(audit[AuthorizationAuditLogTable.changedByPrincipal].toKotlinUuid()).toAuthorizationAgent() shouldBe changedBy
+            agentRepository.find(audit[AuthorizationAuditLogTable.changedByActor].toKotlinUuid()).toAuthorizationAgent() shouldBe changedByActor
+            audit[AuthorizationAuditLogTable.valueChanged] shouldBe "status"
+            audit[AuthorizationAuditLogTable.valueAfter] shouldBe status.name
+            audit[AuthorizationAuditLogTable.message] shouldBe null
+
+            shouldThrow<RepositoryWriteError.ConflictError> {
+                repository.update(grant.id, status, changedBy, changedByActor)
+            }
+
+            assertGrant(repository.find(grant.id), result)
+            val unchangedAudit = auditRows(grant.id).single()
+            unchangedAudit[AuthorizationAuditLogTable.changedAt] shouldBe audit[AuthorizationAuditLogTable.changedAt]
+            unchangedAudit[AuthorizationAuditLogTable.valueAfter] shouldBe status.name
         }
         illegalTransitions.forEach { (type, status) ->
             val grant = insertGrant(type = type, scopes = listOf(constrained, unconstrained))
-            val error = shouldThrow<RepositoryWriteError.ConflictError> { repository.update(grant.id, status) }
+            val error = shouldThrow<RepositoryWriteError.ConflictError> {
+                repository.update(grant.id, status, grant.principal, grant.principal)
+            }
             error.detail shouldBe "Invalid transition for grant ${grant.id} from Active to $status"
+            auditRows(grant.id) shouldBe emptyList()
         }
     }
 
@@ -725,25 +755,28 @@ class ExposedGrantRepositoryTest : FunSpec({
         AuthorizationGrantType.entries.forEach { type ->
             val expired = insertGrant(type = type, validTo = past)
             AuthorizationGrantStatus.entries.forEach { target ->
-                shouldThrow<RepositoryWriteError.ExpiredError> { repository.update(expired.id, target) }
+                shouldThrow<RepositoryWriteError.ExpiredError> { repository.update(expired.id, target, expired.principal, expired.principal) }
                     .detail shouldBe "Grant ${expired.id} has expired"
                 repository.find(expired.id) shouldBe expired.copy(status = AuthorizationGrantStatus.Expired)
+                auditRows(expired.id) shouldBe emptyList()
             }
             listOf(DatabaseGrantStatus.Revoked, DatabaseGrantStatus.Exhausted).forEach { status ->
                 val terminal = insertGrant(type = type, status = status, validTo = past)
                 shouldThrow<RepositoryWriteError.ConflictError> {
-                    repository.update(terminal.id, AuthorizationGrantStatus.Revoked)
+                    repository.update(terminal.id, AuthorizationGrantStatus.Revoked, terminal.principal, terminal.principal)
                 }
                 repository.find(terminal.id) shouldBe terminal
+                auditRows(terminal.id) shouldBe emptyList()
             }
         }
     }
 
     test("update rejects exhaustion of a pending consumable grant without changing the row") {
         val grant = insertGrant(validFrom = future, validTo = future + 1.days, scopes = listOf(constrained, unconstrained))
+        val changedBy = agent(AgentType.System)
 
         shouldThrow<RepositoryWriteError.ConflictError> {
-            repository.update(grant.id, AuthorizationGrantStatus.Exhausted)
+            repository.update(grant.id, AuthorizationGrantStatus.Exhausted, changedBy, changedBy)
         }
 
         withTransaction {
@@ -754,6 +787,7 @@ class ExposedGrantRepositoryTest : FunSpec({
         val result = repository.find(grant.id)
         result.status.name shouldBe "Pending"
         assertGrant(result.copy(status = grant.status), grant)
+        auditRows(grant.id) shouldBe emptyList()
     }
 
     test("update allows revocation of pending grants for both types") {
@@ -765,11 +799,16 @@ class ExposedGrantRepositoryTest : FunSpec({
                 scopes = listOf(constrained, unconstrained),
             )
 
-            val result = repository.update(grant.id, AuthorizationGrantStatus.Revoked)
+            val changedByActor = grant.grantedTo.copy(type = AgentType.Person)
+            val result = repository.update(grant.id, AuthorizationGrantStatus.Revoked, grant.grantedTo, changedByActor)
 
             result.updatedAt shouldBeGreaterThan grant.updatedAt
             assertGrant(result, grant.copy(status = AuthorizationGrantStatus.Revoked, updatedAt = result.updatedAt))
             assertGrant(repository.find(grant.id), result)
+            val audit = auditRows(grant.id).single()
+            agentRepository.find(audit[AuthorizationAuditLogTable.changedByPrincipal].toKotlinUuid()).toAuthorizationAgent() shouldBe grant.grantedTo
+            agentRepository.find(audit[AuthorizationAuditLogTable.changedByActor].toKotlinUuid()).toAuthorizationAgent() shouldBe changedByActor
+            audit[AuthorizationAuditLogTable.valueAfter] shouldBe "Revoked"
             withTransaction {
                 val row = AuthorizationGrantTable.selectAll().where { AuthorizationGrantTable.id eq grant.id }.single()
                 row[AuthorizationGrantTable.status] shouldBe DatabaseGrantStatus.Revoked
@@ -780,9 +819,46 @@ class ExposedGrantRepositoryTest : FunSpec({
 
     test("update throws a modeled write not found error for an unknown grant") {
         val id = Uuid.random()
+        val changedBy = agent(AgentType.Person)
 
-        shouldThrow<RepositoryWriteError.NotFoundError> { repository.update(id, AuthorizationGrantStatus.Revoked) }
+        shouldThrow<RepositoryWriteError.NotFoundError> { repository.update(id, AuthorizationGrantStatus.Revoked, changedBy, changedBy) }
             .detail shouldBe "Grant not found: $id"
+        auditRows(id) shouldBe emptyList()
+    }
+
+    test("update and its audit record roll back with the enclosing transaction") {
+        val grant = insertGrant()
+        val changedBy = agent(AgentType.System)
+
+        shouldThrow<IllegalStateException> {
+            withTransaction {
+                repository.update(grant.id, AuthorizationGrantStatus.Exhausted, changedBy, changedBy)
+                auditRows(grant.id).size shouldBe 1
+                error("Abort grant update")
+            }
+        }
+
+        repository.find(grant.id) shouldBe grant
+        auditRows(grant.id) shouldBe emptyList()
+        withTransaction {
+            AuthorizationAgentTable.selectAll().where { AuthorizationAgentTable.partyId eq changedBy.id }.count() shouldBe 0L
+        }
+    }
+
+    test("an audit party write failure rolls back the status update and new parties") {
+        val grant = insertGrant()
+        val changedBy = agent(AgentType.System)
+        val changedByActor = AuthorizationAgent("x".repeat(65), AgentType.System)
+
+        shouldThrow<ExposedSQLException> {
+            repository.update(grant.id, AuthorizationGrantStatus.Exhausted, changedBy, changedByActor)
+        }
+
+        repository.find(grant.id) shouldBe grant
+        auditRows(grant.id) shouldBe emptyList()
+        withTransaction {
+            AuthorizationAgentTable.selectAll().where { AuthorizationAgentTable.partyId eq changedBy.id }.count() shouldBe 0L
+        }
     }
 
     test("concurrent updates produce one successful transition and one conflict") {
@@ -794,7 +870,7 @@ class ExposedGrantRepositoryTest : FunSpec({
                 async {
                     ready.await()
                     try {
-                        Result.success(repository.update(grant.id, target))
+                        Result.success(repository.update(grant.id, target, grant.principal, grant.principal))
                     } catch (error: RepositoryWriteError.ConflictError) {
                         Result.failure<AuthorizationGrant>(error)
                     }
@@ -805,5 +881,7 @@ class ExposedGrantRepositoryTest : FunSpec({
         results.count { it.isSuccess } shouldBe 1
         results.count { it.exceptionOrNull() is RepositoryWriteError.ConflictError } shouldBe 1
         assertGrant(repository.find(grant.id), results.single { it.isSuccess }.getOrThrow())
+        val audit = auditRows(grant.id).single()
+        audit[AuthorizationAuditLogTable.valueAfter] shouldBe results.single { it.isSuccess }.getOrThrow().status.name
     }
 })
