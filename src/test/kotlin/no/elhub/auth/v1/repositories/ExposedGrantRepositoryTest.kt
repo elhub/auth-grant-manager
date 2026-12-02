@@ -30,6 +30,7 @@ import no.elhub.auth.v1.domain.PermissionCapability
 import no.elhub.auth.v1.domain.ResourceConstraint
 import no.elhub.auth.v1.domain.ResourceType
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -37,7 +38,9 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
+import kotlin.uuid.toKotlinUuid
 import no.elhub.auth.v0.features.common.party.AuthorizationPartyTable as AuthorizationAgentTable
+import no.elhub.auth.v0.features.grants.common.toAuthorizationParty as toAuthorizationAgent
 
 class ExposedGrantRepositoryTest : FunSpec({
     extension(PostgresTestContainerExtension())
@@ -723,8 +726,8 @@ class ExposedGrantRepositoryTest : FunSpec({
             assertGrant(repository.find(grant.id), result)
             val audit = auditRows(grant.id).single()
             audit[AuthorizationAuditLogTable.changedAt] shouldBe result.updatedAt
-            audit[AuthorizationAuditLogTable.changedByPrincipal] shouldBe changedBy.id
-            audit[AuthorizationAuditLogTable.changedByActor] shouldBe changedByActor.id
+            agentRepository.find(audit[AuthorizationAuditLogTable.changedByPrincipal].toKotlinUuid()).toAuthorizationAgent() shouldBe changedBy
+            agentRepository.find(audit[AuthorizationAuditLogTable.changedByActor].toKotlinUuid()).toAuthorizationAgent() shouldBe changedByActor
             audit[AuthorizationAuditLogTable.valueChanged] shouldBe "status"
             audit[AuthorizationAuditLogTable.valueBefore] shouldBe "Active"
             audit[AuthorizationAuditLogTable.valueAfter] shouldBe status.name
@@ -797,15 +800,15 @@ class ExposedGrantRepositoryTest : FunSpec({
                 scopes = listOf(constrained, unconstrained),
             )
 
-            val changedByActor = agent(AgentType.Person)
+            val changedByActor = grant.grantedTo.copy(type = AgentType.Person)
             val result = repository.update(grant.id, AuthorizationGrantStatus.Revoked, grant.grantedTo, changedByActor)
 
             result.updatedAt shouldBeGreaterThan grant.updatedAt
             assertGrant(result, grant.copy(status = AuthorizationGrantStatus.Revoked, updatedAt = result.updatedAt))
             assertGrant(repository.find(grant.id), result)
             val audit = auditRows(grant.id).single()
-            audit[AuthorizationAuditLogTable.changedByPrincipal] shouldBe grant.grantedTo.id
-            audit[AuthorizationAuditLogTable.changedByActor] shouldBe changedByActor.id
+            agentRepository.find(audit[AuthorizationAuditLogTable.changedByPrincipal].toKotlinUuid()).toAuthorizationAgent() shouldBe grant.grantedTo
+            agentRepository.find(audit[AuthorizationAuditLogTable.changedByActor].toKotlinUuid()).toAuthorizationAgent() shouldBe changedByActor
             audit[AuthorizationAuditLogTable.valueBefore] shouldBe "Active"
             audit[AuthorizationAuditLogTable.valueAfter] shouldBe "Revoked"
             withTransaction {
@@ -827,10 +830,11 @@ class ExposedGrantRepositoryTest : FunSpec({
 
     test("update and its audit record roll back with the enclosing transaction") {
         val grant = insertGrant()
+        val changedBy = agent(AgentType.System)
 
         shouldThrow<IllegalStateException> {
             withTransaction {
-                repository.update(grant.id, AuthorizationGrantStatus.Revoked, grant.principal, grant.principal)
+                repository.update(grant.id, AuthorizationGrantStatus.Exhausted, changedBy, changedBy)
                 auditRows(grant.id).size shouldBe 1
                 error("Abort grant update")
             }
@@ -838,19 +842,25 @@ class ExposedGrantRepositoryTest : FunSpec({
 
         repository.find(grant.id) shouldBe grant
         auditRows(grant.id) shouldBe emptyList()
+        withTransaction {
+            AuthorizationAgentTable.selectAll().where { AuthorizationAgentTable.partyId eq changedBy.id }.count() shouldBe 0L
+        }
     }
 
-    test("an audit write failure rolls back the status update") {
+    test("an audit party write failure rolls back the status update and new parties") {
         val grant = insertGrant()
         val changedBy = agent(AgentType.System)
         val changedByActor = AuthorizationAgent("x".repeat(65), AgentType.System)
 
-        shouldThrow<IllegalArgumentException> {
+        shouldThrow<ExposedSQLException> {
             repository.update(grant.id, AuthorizationGrantStatus.Exhausted, changedBy, changedByActor)
         }
 
         repository.find(grant.id) shouldBe grant
         auditRows(grant.id) shouldBe emptyList()
+        withTransaction {
+            AuthorizationAgentTable.selectAll().where { AuthorizationAgentTable.partyId eq changedBy.id }.count() shouldBe 0L
+        }
     }
 
     test("concurrent updates produce one successful transition and one conflict") {

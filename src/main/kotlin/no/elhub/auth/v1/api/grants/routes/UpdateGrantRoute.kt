@@ -58,13 +58,13 @@ fun Route.route(handler: UpdateGrantHandler) {
         val caller = call.authorizedCaller
         val updated = handler(
             id = id,
-            authorizedAgent = caller.principal,
+            authorizedPrincipal = caller.principal,
             status = request.data.attributes.status,
             type = when (request.data.type) {
                 GrantResourceType.ConsumableGrant -> AuthorizationGrantType.Consumable
                 GrantResourceType.PersistentGrant -> AuthorizationGrantType.Persistent
             },
-            actor = caller.actor,
+            authorizedActor = caller.actor,
         )
         call.respond(HttpStatusCode.OK, updated.toGetResponse())
     }

@@ -317,11 +317,14 @@ class ExposedGrantRepository(
             it[updatedAt] = now
         }.single()
 
+        val principal = agentRepository.findOrInsert(changedByPrincipal.type, changedByPrincipal.id)
+        val actor = agentRepository.findOrInsert(changedByActor.type, changedByActor.id)
+
         AuthorizationAuditLogTable.insert {
             it[AuthorizationAuditLogTable.grantId] = grantId
             it[changedAt] = now
-            it[AuthorizationAuditLogTable.changedByPrincipal] = changedByPrincipal.id
-            it[AuthorizationAuditLogTable.changedByActor] = changedByActor.id
+            it[AuthorizationAuditLogTable.changedByPrincipal] = principal.id
+            it[AuthorizationAuditLogTable.changedByActor] = actor.id
             it[valueChanged] = "status"
             it[valueBefore] = row[AuthorizationGrantTable.status].name
             it[valueAfter] = target.name
@@ -456,8 +459,8 @@ enum class DatabaseGrantStatus {
 object AuthorizationAuditLogTable : Table("auth_v1.authorization_audit_log") {
     val grantId = uuid("authorization_grant_id").references(AuthorizationGrantTable.id)
     val changedAt = timestamp("changed_at")
-    val changedByPrincipal = varchar("changed_by_principal", 64)
-    val changedByActor = varchar("changed_by_actor", 64)
+    val changedByPrincipal = javaUUID("changed_by_principal").references(AuthorizationAgentTable.id)
+    val changedByActor = javaUUID("changed_by_actor").references(AuthorizationAgentTable.id)
     val valueChanged = varchar("value_changed", 64).nullable()
     val valueBefore = varchar("value_before", 255).nullable()
     val valueAfter = varchar("value_after", 255).nullable()
