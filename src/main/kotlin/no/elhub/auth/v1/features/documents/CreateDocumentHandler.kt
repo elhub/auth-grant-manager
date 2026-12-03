@@ -14,6 +14,7 @@ import no.elhub.auth.v1.features.documents.creation.EnergySupplierFrameworkAgree
 import no.elhub.auth.v1.features.documents.creation.MoveInAndChangeOfEnergySupplierDocumentHandler
 import no.elhub.auth.v1.features.documents.creation.validateDocumentCreationAgents
 import no.elhub.auth.v1.repositories.DocumentRepository
+import org.slf4j.LoggerFactory
 
 class CreateDocumentHandler(
     private val changeOfEnergySupplierHandler: ChangeOfEnergySupplierDocumentHandler,
@@ -24,6 +25,8 @@ class CreateDocumentHandler(
     private val documentRepository: DocumentRepository,
     private val authorizationRulesService: AuthorizationRulesService,
 ) {
+    private val logger = LoggerFactory.getLogger(CreateDocumentHandler::class.java)
+
     suspend fun createAuthorizationDocument(
         specification: DocumentSpecification,
         externalReference: String?,
@@ -68,7 +71,9 @@ class CreateDocumentHandler(
             requestedOf = requestedOf,
             pdfBytes = pdfBytes,
         )
-        return documentRepository.insert(document)
+        val savedDocument = documentRepository.insert(document)
+        logger.info("event=authorization_document_created id={} type={}", savedDocument.id, savedDocument.documentType)
+        return savedDocument
     }
 
     private suspend fun validateActOnBehalfOf(
