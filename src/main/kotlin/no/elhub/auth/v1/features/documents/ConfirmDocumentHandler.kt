@@ -51,11 +51,20 @@ class ConfirmDocumentHandler(
 
         val grants = document.toGrants(approvedBy = signatoryAgent)
 
-        return documentRepository.confirm(
+        val confirmedDocument = documentRepository.confirm(
             documentId = id,
             signedFile = signedFile,
             signatory = signatoryAgent,
             grants = grants,
         )
+        confirmedDocument.authorizationGrants.orEmpty().forEach { grant ->
+            logger.info(
+                "event=authorization_grant_created grantId={} sourceType={} sourceId={}",
+                grant.id,
+                grant.sourceType,
+                grant.sourceId,
+            )
+        }
+        return confirmedDocument
     }
 }

@@ -12,6 +12,7 @@ import no.elhub.auth.v1.features.requests.creation.MoveInAndChangeOfEnergySuppli
 import no.elhub.auth.v1.features.requests.creation.RedirectUriValidator
 import no.elhub.auth.v1.features.requests.creation.validateRequestCreationAgents
 import no.elhub.auth.v1.repositories.RequestRepository
+import org.slf4j.LoggerFactory
 
 class CreateRequestHandler(
     private val changeOfEnergySupplierHandler: ChangeOfEnergySupplierRequestHandler,
@@ -21,6 +22,8 @@ class CreateRequestHandler(
     private val requestRepository: RequestRepository,
     private val authorizationRulesService: AuthorizationRulesService,
 ) {
+    private val logger = LoggerFactory.getLogger(CreateRequestHandler::class.java)
+
     suspend operator fun invoke(
         specification: AuthorizationRequestSpecification,
         requestedBy: AuthorizationAgent,
@@ -74,6 +77,8 @@ class CreateRequestHandler(
             externalReference = specification.externalReference,
             redirectUri = specification.redirectUri,
         )
-        return requestRepository.insert(request)
+        val savedRequest = requestRepository.insert(request)
+        logger.info("event=authorization_request_created id={} type={}", savedRequest.id, savedRequest.requestType)
+        return savedRequest
     }
 }

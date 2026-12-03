@@ -34,7 +34,16 @@ class UpdateRequestHandler(
                 AuthorizationRequestStatus.Approved -> {
                     ensurePending(request.status)
                     val grants = request.toGrants(approvedBy = authorizedAgent)
-                    requestRepository.accept(id, grants, textLanguage)
+                    val approvedRequest = requestRepository.accept(id, grants, textLanguage)
+                    approvedRequest.authorizationGrants.orEmpty().forEach { grant ->
+                        logger.info(
+                            "event=authorization_grant_created grantId={} sourceType={} sourceId={}",
+                            grant.id,
+                            grant.sourceType,
+                            grant.sourceId,
+                        )
+                    }
+                    approvedRequest
                 }
 
                 AuthorizationRequestStatus.Rejected -> requestRepository.reject(id, textLanguage)
