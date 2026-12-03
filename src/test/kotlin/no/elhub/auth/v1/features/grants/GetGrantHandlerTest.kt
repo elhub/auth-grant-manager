@@ -20,9 +20,9 @@ import kotlin.uuid.Uuid
 class GetGrantHandlerTest : FunSpec({
     val grantRepository = mockk<GrantRepository>()
     val handler = GetGrantHandler(grantRepository)
-    val principal = AuthorizationAgent("999888771", AgentType.OrganizationEntity)
+    val principal = AuthorizationAgent("999888771", AgentType.MarketEntity)
     val grantedBy = AuthorizationAgent("person-1", AgentType.Person)
-    val grantedTo = AuthorizationAgent("123456789", AgentType.OrganizationEntity)
+    val grantedTo = AuthorizationAgent("123456789", AgentType.MarketEntity)
     val system = AuthorizationAgent("system-1", AgentType.System)
     val grant = AuthorizationGrant.new(
         type = AuthorizationGrantType.Consumable,
@@ -50,7 +50,7 @@ class GetGrantHandlerTest : FunSpec({
 
     listOf(
         grantedBy,
-        AuthorizationAgent("unrelated-org", AgentType.OrganizationEntity),
+        AuthorizationAgent("unrelated-org", AgentType.MarketEntity),
         grantedTo.copy(type = AgentType.Person),
     ).forEach { agent ->
         test("denies access for ${agent.type} ${agent.id}") {

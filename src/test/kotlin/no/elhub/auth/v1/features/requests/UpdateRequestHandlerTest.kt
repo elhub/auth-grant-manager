@@ -33,7 +33,7 @@ class UpdateRequestHandlerTest : FunSpec({
     val requestRepository = mockk<RequestRepository>()
     val authorizationRulesService = mockk<AuthorizationRulesService>()
     val handler = UpdateRequestHandler(requestRepository, authorizationRulesService)
-    val requestedBy = AuthorizationAgent("7080005053246", AgentType.OrganizationEntity)
+    val requestedBy = AuthorizationAgent("7080005053246", AgentType.MarketEntity)
     val requestedPrincipal = AuthorizationAgent("999888771", AgentType.Organization)
     val requestedOf = AuthorizationAgent("person-1", AgentType.Person)
     val request = AuthorizationRequest.create(

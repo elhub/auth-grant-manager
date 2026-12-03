@@ -46,7 +46,7 @@ class OsloResponseSerializationTest : FunSpec({
     val summer = Instant.parse("2026-07-15T12:34:56.987654321Z")
     val winterOutput = "2026-01-15T13:34:56+01:00"
     val summerOutput = "2026-07-15T14:34:56+02:00"
-    val agent = AuthorizationAgent("123456789", AgentType.OrganizationEntity)
+    val agent = AuthorizationAgent("123456789", AgentType.MarketEntity)
     val document = AuthorizationDocument.new(
         documentType = AuthorizationDocumentType.EnergySupplierFrameworkAgreement,
         requestedScopes = emptyList(),

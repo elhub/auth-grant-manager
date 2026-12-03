@@ -46,10 +46,10 @@ class AuthorizationPartyResolverTest : FunSpec({
     )
 
     context("Maskinporten token") {
-        test("resolves OrganizationEntity for BalanceSupplier") {
+        test("resolves MarketEntity for BalanceSupplier") {
             val party = resolveAuthorizedParty(maskinportenResponse())
             party?.id shouldBe "0107000000021"
-            party?.type shouldBe PartyType.OrganizationEntity
+            party?.type shouldBe PartyType.MarketEntity
         }
 
         test("returns null when inputFailed is set") {

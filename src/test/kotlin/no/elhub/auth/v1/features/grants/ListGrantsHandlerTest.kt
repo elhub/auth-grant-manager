@@ -25,7 +25,7 @@ import kotlin.uuid.Uuid
 class ListGrantsHandlerTest : FunSpec({
     val grantRepository = mockk<GrantRepository>()
     val handler = ListGrantsHandler(grantRepository)
-    val authorizedAgent = AuthorizationAgent("7070575000001", AgentType.OrganizationEntity)
+    val authorizedAgent = AuthorizationAgent("7070575000001", AgentType.MarketEntity)
     val grantedBy = AuthorizationAgent(Uuid.random().toString(), AgentType.Person)
     val principal = AuthorizationAgent("999888771", AgentType.Organization)
     val grant = AuthorizationGrant.new(

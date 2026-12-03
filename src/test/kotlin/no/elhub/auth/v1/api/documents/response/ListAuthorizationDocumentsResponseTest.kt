@@ -14,7 +14,7 @@ import no.elhub.auth.v1.domain.AuthorizationDocumentType
 import kotlin.time.Instant
 
 class ListAuthorizationDocumentsResponseTest : FunSpec({
-    val agent = AuthorizationAgent("123456789", AgentType.OrganizationEntity)
+    val agent = AuthorizationAgent("123456789", AgentType.MarketEntity)
     val document = AuthorizationDocument.new(
         documentType = AuthorizationDocumentType.ChangeOfEnergySupplierForOrganization,
         requestedScopes = emptyList(),

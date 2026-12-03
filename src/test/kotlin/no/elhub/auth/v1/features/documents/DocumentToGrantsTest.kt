@@ -32,7 +32,7 @@ class DocumentToGrantsTest : FunSpec({
         MeteringPointId.create("707057500000000002"),
         MeteringPointId.create("707057500000000003"),
     )
-    val requestedBy = AuthorizationAgent("7080005053246", AgentType.OrganizationEntity)
+    val requestedBy = AuthorizationAgent("7080005053246", AgentType.MarketEntity)
     val requestedPrincipal = AuthorizationAgent("999888771", AgentType.Organization)
     val requestedOf = AuthorizationAgent(Uuid.random().toString(), AgentType.Person)
     val approvedBy = AuthorizationAgent(Uuid.random().toString(), AgentType.Person)

@@ -27,7 +27,7 @@ import java.util.UUID
 
 class HandlerTest : FunSpec({
 
-    val requestedBy = AuthorizationParty(id = "org-entity-1", type = PartyType.OrganizationEntity)
+    val requestedBy = AuthorizationParty(id = "org-entity-1", type = PartyType.MarketEntity)
     val requestedFrom = AuthorizationParty(id = "person-1", type = PartyType.Person)
     val requestedTo = AuthorizationParty(id = "person-2", type = PartyType.Person)
     val grantValidFrom = todayOslo()

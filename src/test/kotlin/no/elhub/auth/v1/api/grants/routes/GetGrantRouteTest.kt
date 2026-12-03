@@ -38,8 +38,8 @@ import kotlin.uuid.Uuid
 
 class GetGrantRouteTest : FunSpec({
     val handler = mockk<GetGrantHandler>()
-    val authorizedAgent = AuthorizationAgent("123456789", AgentType.OrganizationEntity)
-    val principal = AuthorizationAgent("999888771", AgentType.OrganizationEntity)
+    val authorizedAgent = AuthorizationAgent("123456789", AgentType.MarketEntity)
+    val principal = AuthorizationAgent("999888771", AgentType.MarketEntity)
     val grantedBy = AuthorizationAgent("person-1", AgentType.Person)
     val sourceId = Uuid.parse("123e4567-e89b-12d3-a456-426614174000")
     val grant = AuthorizationGrant.new(

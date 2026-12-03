@@ -28,7 +28,7 @@ class Handler(
     suspend operator fun invoke(command: Command): Either<ConfirmError, Unit> = either {
         val authorizationParty = command.authorizedParty
 
-        ensure(authorizationParty.type == PartyType.OrganizationEntity) {
+        ensure(authorizationParty.type == PartyType.MarketEntity) {
             ConfirmError.InvalidPartyTypeError
         }
 

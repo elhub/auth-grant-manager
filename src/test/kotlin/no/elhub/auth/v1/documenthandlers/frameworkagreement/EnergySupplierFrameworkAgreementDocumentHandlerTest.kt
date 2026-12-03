@@ -53,7 +53,7 @@ class EnergySupplierFrameworkAgreementDocumentHandlerTest : FunSpec({
     extensions(OrganisationsServiceTestContainerExtension)
 
     val context = DocumentCreationContext(
-        requestedBy = AuthorizationAgent(VALID_PARTY_ID, AgentType.OrganizationEntity),
+        requestedBy = AuthorizationAgent(VALID_PARTY_ID, AgentType.MarketEntity),
         requestedPrincipal = AuthorizationAgent(VALID_ORGANISATION_NUMBER, AgentType.Organization),
         requestedOf = AuthorizationAgent(VALID_ORGANISATION_NUMBER, AgentType.Organization),
         language = DocumentLanguage.EN,
@@ -103,7 +103,7 @@ class EnergySupplierFrameworkAgreementDocumentHandlerTest : FunSpec({
             handler.prepare(
                 DocumentSpecification.EnergySupplierFrameworkAgreement(validFrom, validTo),
                 context.copy(
-                    requestedBy = AuthorizationAgent(NOT_BALANCE_SUPPLIER_PARTY_ID, AgentType.OrganizationEntity),
+                    requestedBy = AuthorizationAgent(NOT_BALANCE_SUPPLIER_PARTY_ID, AgentType.MarketEntity),
                 ),
             )
         }

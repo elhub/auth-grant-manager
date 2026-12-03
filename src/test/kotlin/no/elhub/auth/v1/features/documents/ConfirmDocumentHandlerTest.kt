@@ -53,7 +53,7 @@ class ConfirmDocumentHandlerTest : FunSpec({
     val validator = mockk<PdfSignatureValidator>()
     val authorizationRulesService = mockk<AuthorizationRulesService>()
     val handler = ConfirmDocumentHandler(repository, agentService, validator, authorizationRulesService)
-    val requestedBy = AuthorizationAgent("requested-by", AgentType.OrganizationEntity)
+    val requestedBy = AuthorizationAgent("requested-by", AgentType.MarketEntity)
     val requestedPrincipal = AuthorizationAgent("requested-principal", AgentType.Organization)
     val requestedOf = AuthorizationAgent("requested-of", AgentType.Person)
     val signedFile = "%PDF-1.7 signed".toByteArray()

@@ -30,7 +30,7 @@ class ListDocumentsHandlerTest : FunSpec({
     val documentRepository = mockk<DocumentRepository>()
     val grantRepository = mockk<GrantRepository>()
     val handler = ListDocumentsHandler(documentRepository, grantRepository)
-    val requestedBy = AuthorizationAgent("123456789", AgentType.OrganizationEntity)
+    val requestedBy = AuthorizationAgent("123456789", AgentType.MarketEntity)
     val requestedOf = AuthorizationAgent("person-1", AgentType.Person)
     val document = AuthorizationDocument.new(
         documentType = AuthorizationDocumentType.ChangeOfEnergySupplierForOrganization,
@@ -39,7 +39,7 @@ class ListDocumentsHandlerTest : FunSpec({
         meta = JsonObject(emptyMap()),
         validTo = Instant.parse("2100-01-01T00:00:00Z"),
         requestedBy = requestedBy,
-        requestedPrincipal = AuthorizationAgent("999888771", AgentType.OrganizationEntity),
+        requestedPrincipal = AuthorizationAgent("999888771", AgentType.MarketEntity),
         requestedOf = requestedOf,
         pdfBytes = byteArrayOf(),
     )

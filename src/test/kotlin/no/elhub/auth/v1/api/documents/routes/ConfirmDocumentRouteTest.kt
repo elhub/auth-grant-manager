@@ -28,7 +28,7 @@ import no.elhub.devxp.jsonapi.response.JsonApiErrorCollection
 import kotlin.uuid.Uuid
 
 class ConfirmDocumentRouteTest : FunSpec({
-    val authorizedAgent = AuthorizationAgent("123456789", AgentType.OrganizationEntity)
+    val authorizedAgent = AuthorizationAgent("123456789", AgentType.MarketEntity)
     val documentId = "123e4567-e89b-12d3-a456-426614174000"
     val pdfMaxBytes = 1024 * 1024
     val handler = mockk<ConfirmDocumentHandler>()

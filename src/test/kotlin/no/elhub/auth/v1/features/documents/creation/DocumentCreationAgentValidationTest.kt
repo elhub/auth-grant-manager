@@ -9,7 +9,7 @@ import no.elhub.auth.v1.common.auth.AuthorizationAgent
 import no.elhub.auth.v1.domain.AuthorizationDocumentType
 
 class DocumentCreationAgentValidationTest : FunSpec({
-    val requestedBy = AuthorizationAgent("supplier-1", AgentType.OrganizationEntity)
+    val requestedBy = AuthorizationAgent("supplier-1", AgentType.MarketEntity)
     val requestedPrincipal = AuthorizationAgent("org-1", AgentType.Organization)
     val requestedOf = AuthorizationAgent("org-2", AgentType.Organization)
 

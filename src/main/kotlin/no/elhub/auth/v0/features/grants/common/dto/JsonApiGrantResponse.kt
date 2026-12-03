@@ -6,6 +6,7 @@ import kotlinx.serialization.json.put
 import no.elhub.auth.v0.features.common.Page
 import no.elhub.auth.v0.features.common.currentTimeOslo
 import no.elhub.auth.v0.features.common.dto.PaginatedCollectionResponse
+import no.elhub.auth.v0.features.common.party.dto.toJsonApiRelationship
 import no.elhub.auth.v0.features.common.toPaginationLinks
 import no.elhub.auth.v0.features.common.toTimeZoneOffsetString
 import no.elhub.auth.v0.features.documents.DOCUMENTS_PATH
@@ -63,24 +64,9 @@ fun AuthorizationGrant.toSingleGrantResponse() =
                 updatedAt = this.updatedAt.toTimeZoneOffsetString(),
             ),
             relationships = GrantResponseRelationShips(
-                grantedFor = JsonApiRelationshipToOne(
-                    data = JsonApiRelationshipData(
-                        type = this.grantedFor.type.name,
-                        id = this.grantedFor.id
-                    )
-                ),
-                grantedBy = JsonApiRelationshipToOne(
-                    data = JsonApiRelationshipData(
-                        type = this.grantedBy.type.name,
-                        id = this.grantedBy.id
-                    )
-                ),
-                grantedTo = JsonApiRelationshipToOne(
-                    data = JsonApiRelationshipData(
-                        type = this.grantedTo.type.name,
-                        id = this.grantedTo.id
-                    )
-                ),
+                grantedFor = this.grantedFor.toJsonApiRelationship(),
+                grantedBy = this.grantedBy.toJsonApiRelationship(),
+                grantedTo = this.grantedTo.toJsonApiRelationship(),
                 source = JsonApiRelationshipToOne(
                     data = JsonApiRelationshipData(
                         id = this.sourceId.toString(),
@@ -141,24 +127,9 @@ fun Page<AuthorizationGrant>.toCollectionGrantResponse(): CollectionGrantRespons
                     updatedAt = grant.updatedAt.toTimeZoneOffsetString(),
                 ),
                 relationships = GrantResponseRelationShips(
-                    grantedFor = JsonApiRelationshipToOne(
-                        data = JsonApiRelationshipData(
-                            type = grant.grantedFor.type.name,
-                            id = grant.grantedFor.id
-                        )
-                    ),
-                    grantedBy = JsonApiRelationshipToOne(
-                        data = JsonApiRelationshipData(
-                            type = grant.grantedBy.type.name,
-                            id = grant.grantedBy.id
-                        )
-                    ),
-                    grantedTo = JsonApiRelationshipToOne(
-                        data = JsonApiRelationshipData(
-                            type = grant.grantedTo.type.name,
-                            id = grant.grantedTo.id
-                        )
-                    ),
+                    grantedFor = grant.grantedFor.toJsonApiRelationship(),
+                    grantedBy = grant.grantedBy.toJsonApiRelationship(),
+                    grantedTo = grant.grantedTo.toJsonApiRelationship(),
                     source = JsonApiRelationshipToOne(
                         data = JsonApiRelationshipData(
                             id = grant.sourceId.toString(),

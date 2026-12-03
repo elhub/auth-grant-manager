@@ -33,7 +33,7 @@ import no.elhub.auth.v1.repositories.RequestRepository
 import kotlin.time.Instant
 
 class CreateRequestHandlerTest : FunSpec({
-    val requestedBy = AuthorizationAgent("123456789", AgentType.OrganizationEntity)
+    val requestedBy = AuthorizationAgent("123456789", AgentType.MarketEntity)
     val requestedPrincipal = AuthorizationAgent("999888771", AgentType.Organization)
     val requestedOf = AuthorizationAgent("org-1", AgentType.Organization)
     val validTo = Instant.parse("2100-02-01T00:00:00Z")

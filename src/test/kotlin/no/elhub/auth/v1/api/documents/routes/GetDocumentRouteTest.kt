@@ -44,7 +44,7 @@ import kotlin.uuid.Uuid
 
 class GetDocumentRouteTest : FunSpec({
     val handler = mockk<GetDocumentHandler>()
-    val authorizedAgent = AuthorizationAgent("123456789", AgentType.OrganizationEntity)
+    val authorizedAgent = AuthorizationAgent("123456789", AgentType.MarketEntity)
     val documentId = Uuid.parse("123e4567-e89b-12d3-a456-426614174000")
     val timestamp = Instant.parse("2026-10-01T08:00:00Z")
     val document = AuthorizationDocument(
@@ -59,7 +59,7 @@ class GetDocumentRouteTest : FunSpec({
         createdAt = timestamp,
         updatedAt = timestamp,
         requestedBy = authorizedAgent,
-        requestedPrincipal = AuthorizationAgent("999888771", AgentType.OrganizationEntity),
+        requestedPrincipal = AuthorizationAgent("999888771", AgentType.MarketEntity),
         requestedOf = AuthorizationAgent("person-1", AgentType.Person),
         decidedBy = null,
         authorizationGrants = null,

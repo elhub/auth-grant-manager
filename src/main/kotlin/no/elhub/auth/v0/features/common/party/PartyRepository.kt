@@ -2,7 +2,6 @@ package no.elhub.auth.v0.features.common.party
 
 import arrow.core.Either
 import no.elhub.auth.common.auth.PartyType
-import no.elhub.auth.v0.features.common.PGEnum
 import no.elhub.auth.v0.features.common.RepositoryReadError
 import no.elhub.auth.v0.features.common.RepositoryWriteError
 import no.elhub.auth.v0.features.common.currentTimeUtc
@@ -13,6 +12,7 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.javatime.timestampWithTimeZone
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.postgresql.util.PGobject
 import org.slf4j.LoggerFactory
 import java.time.OffsetDateTime
 import java.util.UUID
@@ -77,11 +77,27 @@ class ExposedPartyRepository : PartyRepository {
 }
 
 object AuthorizationPartyTable : UUIDTable("auth.authorization_party") {
+    private const val PARTY_TYPE_ENUM = "auth.authorization_party_type"
+    private const val MARKET_ENTITY_DB_LABEL = "OrganizationEntity"
+
     val type = customEnumeration(
         name = "type",
-        sql = "auth.authorization_party_type",
-        fromDb = { value -> PartyType.valueOf(value as String) },
-        toDb = { enumValue -> PGEnum("auth.authorization_party_type", enumValue) }
+        sql = PARTY_TYPE_ENUM,
+        fromDb = { value ->
+            when (val label = value as String) {
+                MARKET_ENTITY_DB_LABEL -> PartyType.MarketEntity
+                else -> PartyType.valueOf(label)
+            }
+        },
+        toDb = { partyType ->
+            PGobject().apply {
+                type = PARTY_TYPE_ENUM
+                value = when (partyType) {
+                    PartyType.MarketEntity -> MARKET_ENTITY_DB_LABEL
+                    else -> partyType.name
+                }
+            }
+        }
     )
 
     val partyId = varchar("party_id", 255)

@@ -44,7 +44,7 @@ import kotlin.time.Clock
 class ChangeOfEnergySupplierRequestHandlerTest : FunSpec({
     extensions(OrganisationsServiceTestContainerExtension, MeteringPointsServiceTestContainerExtension)
 
-    val requestedBy = AuthorizationAgent(VALID_PARTY_ID, AgentType.OrganizationEntity)
+    val requestedBy = AuthorizationAgent(VALID_PARTY_ID, AgentType.MarketEntity)
     val requestedPrincipal = AuthorizationAgent(VALID_ORGANISATION_NUMBER, AgentType.Organization)
     val requestedOf = AuthorizationAgent("person-1", AgentType.Person)
     val authorizationRulesService = mockk<AuthorizationRulesService>()
@@ -195,7 +195,7 @@ class ChangeOfEnergySupplierRequestHandlerTest : FunSpec({
         val error = shouldThrow<RequestPreparationError.RequestedByLookupFailure> {
             handler.validateAndGetRequestTypeSpecificDetails(
                 details = details(VALID_METERING_POINT_1),
-                requestedBy = AuthorizationAgent(NOT_BALANCE_SUPPLIER_PARTY_ID, AgentType.OrganizationEntity),
+                requestedBy = AuthorizationAgent(NOT_BALANCE_SUPPLIER_PARTY_ID, AgentType.MarketEntity),
                 requestedPrincipal = requestedPrincipal,
                 requestedOf = requestedOf,
             )

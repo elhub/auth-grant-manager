@@ -246,7 +246,7 @@ class PdpAuthorizationRulesServiceTest : FunSpec({
     test("delegates unsupported party combinations to PDP") {
         responseBody = """{"result":{"authorized":false,"tokenInfo":{"tokenStatus":"verified"}}}"""
         service.canActOnBehalfOf(
-            AuthorizationAgent("representative", AgentType.OrganizationEntity),
+            AuthorizationAgent("representative", AgentType.MarketEntity),
             AuthorizationAgent("principal", AgentType.Person),
         ) shouldBe false
 

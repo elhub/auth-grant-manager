@@ -3,6 +3,7 @@ package no.elhub.auth.v0.features.requests.update.dto
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import no.elhub.auth.v0.features.common.dto.JsonApiResourceMetaMap
+import no.elhub.auth.v0.features.common.party.dto.toJsonApiRelationship
 import no.elhub.auth.v0.features.common.toTimeZoneOffsetString
 import no.elhub.auth.v0.features.grants.GRANTS_PATH
 import no.elhub.auth.v0.features.requests.AuthorizationRequest
@@ -36,32 +37,10 @@ fun AuthorizationRequest.toUpdateResponse() = UpdateRequestResponse(
             updatedAt = this.updatedAt.toTimeZoneOffsetString(),
         ),
         relationships = AuthorizationRequestResponseRelationships(
-            requestedBy = JsonApiRelationshipToOne(
-                data = JsonApiRelationshipData(
-                    type = this.requestedBy.type.name,
-                    id = this.requestedBy.id
-                )
-            ),
-            requestedFrom = JsonApiRelationshipToOne(
-                data = JsonApiRelationshipData(
-                    type = this.requestedFrom.type.name,
-                    id = this.requestedFrom.id
-                )
-            ),
-            requestedTo = JsonApiRelationshipToOne(
-                data = JsonApiRelationshipData(
-                    type = this.requestedTo.type.name,
-                    id = this.requestedTo.id
-                )
-            ),
-            approvedBy = this.approvedBy?.let {
-                JsonApiRelationshipToOne(
-                    data = JsonApiRelationshipData(
-                        type = it.type.name,
-                        id = it.id
-                    )
-                )
-            },
+            requestedBy = this.requestedBy.toJsonApiRelationship(),
+            requestedFrom = this.requestedFrom.toJsonApiRelationship(),
+            requestedTo = this.requestedTo.toJsonApiRelationship(),
+            approvedBy = this.approvedBy?.toJsonApiRelationship(),
             authorizationGrant = this.grantId?.let {
                 JsonApiRelationshipToOne(
                     data = JsonApiRelationshipData(

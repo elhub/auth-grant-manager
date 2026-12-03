@@ -208,7 +208,7 @@ class ExposedDocumentRepositoryTest :
                 val numDocsOtherParty = 9
 
                 repeat(numDocsOtherParty) {
-                    val party2 = AuthorizationParty(id = "🐟", type = PartyType.OrganizationEntity)
+                    val party2 = AuthorizationParty(id = "🐟", type = PartyType.MarketEntity)
                     val doc = dummyDocument.copy(id = UUID.randomUUID(), requestedBy = party2, requestedFrom = party2)
                     repository.insert(doc, emptyList())
                 }

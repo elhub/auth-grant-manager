@@ -15,7 +15,7 @@ import no.elhub.auth.v1.domain.AuthorizationRequestType
 import kotlin.time.Instant
 
 class ListAuthorizationRequestsResponseTest : FunSpec({
-    val agent = AuthorizationAgent("123456789", AgentType.OrganizationEntity)
+    val agent = AuthorizationAgent("123456789", AgentType.MarketEntity)
     val request = AuthorizationRequest.new(
         requestType = AuthorizationRequestType.ChangeOfEnergySupplierForOrganization,
         requestedScopes = emptyList(),

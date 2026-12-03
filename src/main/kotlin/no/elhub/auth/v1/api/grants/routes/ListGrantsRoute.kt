@@ -74,7 +74,7 @@ private fun parseAgentIds(param: String?, paramName: String): List<Authorization
         when {
             id.matches(Regex("[0-9]{9}")) -> AuthorizationAgent(id, AgentType.Organization)
 
-            id.matches(Regex("[0-9]{13}")) -> AuthorizationAgent(id, AgentType.OrganizationEntity)
+            id.matches(Regex("[0-9]{13}")) -> AuthorizationAgent(id, AgentType.MarketEntity)
 
             else -> try {
                 AuthorizationAgent(Uuid.parse(id).toString(), AgentType.Person)

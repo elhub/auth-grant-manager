@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 enum class PartyType {
     Organization,
-    OrganizationEntity,
+    MarketEntity,
     Person,
     System
 }

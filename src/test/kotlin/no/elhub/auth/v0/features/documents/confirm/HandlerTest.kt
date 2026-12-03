@@ -35,7 +35,7 @@ import java.util.UUID
 
 class HandlerTest : FunSpec({
 
-    val authorizationParty = AuthorizationParty(id = "1234567890123", type = PartyType.OrganizationEntity)
+    val authorizationParty = AuthorizationParty(id = "1234567890123", type = PartyType.MarketEntity)
     val requestedFrom = AuthorizationParty(id = "requested-from", type = PartyType.Person)
     val requestedTo = AuthorizationParty(id = "requested-to", type = PartyType.Person)
     val signedFile = "signed".toByteArray()
@@ -79,7 +79,7 @@ class HandlerTest : FunSpec({
         signatureService = signatureService,
     )
 
-    test("returns InvalidPartyTypeError when authorized party is not an OrganizationEntity") {
+    test("returns InvalidPartyTypeError when authorized party is not a MarketEntity") {
         val documentId = UUID.randomUUID()
         val documentRepository = mockk<DocumentRepository>(relaxed = true)
         val partyService = mockk<PartyService>(relaxed = true)
@@ -158,7 +158,7 @@ class HandlerTest : FunSpec({
         val result = handler(documentRepository, partyService, signatureService)(
             Command(
                 documentId = documentId,
-                authorizedParty = AuthorizationParty(id = "different", type = PartyType.OrganizationEntity),
+                authorizedParty = AuthorizationParty(id = "different", type = PartyType.MarketEntity),
                 signedFile = signedFile
             )
         )

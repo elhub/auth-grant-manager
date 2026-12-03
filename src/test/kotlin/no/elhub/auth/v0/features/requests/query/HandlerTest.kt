@@ -20,7 +20,7 @@ import java.util.UUID
 
 class HandlerTest : FunSpec({
 
-    val authorizedParty = AuthorizationParty(id = "org-entity-1", type = PartyType.OrganizationEntity)
+    val authorizedParty = AuthorizationParty(id = "org-entity-1", type = PartyType.MarketEntity)
     val requestedFromParty = AuthorizationParty(id = "person-1", type = PartyType.Person)
     val requestedToParty = AuthorizationParty(id = "person-2", type = PartyType.Person)
 

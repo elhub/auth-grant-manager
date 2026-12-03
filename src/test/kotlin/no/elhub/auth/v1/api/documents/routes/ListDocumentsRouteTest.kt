@@ -35,7 +35,7 @@ import kotlin.time.Instant
 
 class ListDocumentsRouteTest : FunSpec({
     val handler = mockk<ListDocumentsHandler>()
-    val authorizedAgent = AuthorizationAgent("123456789", AgentType.OrganizationEntity)
+    val authorizedAgent = AuthorizationAgent("123456789", AgentType.MarketEntity)
     val document = AuthorizationDocument.new(
         documentType = AuthorizationDocumentType.ChangeOfEnergySupplierForOrganization,
         requestedScopes = emptyList(),

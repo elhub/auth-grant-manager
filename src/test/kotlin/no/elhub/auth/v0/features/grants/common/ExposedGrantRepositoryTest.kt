@@ -123,7 +123,7 @@ class ExposedGrantRepositoryTest : FunSpec({
 
     test("findAll returns all grants for party") {
         insertTestData()
-        val partyWithGrants = AuthorizationParty(type = PartyType.OrganizationEntity, id = "0107000000021")
+        val partyWithGrants = AuthorizationParty(type = PartyType.MarketEntity, id = "0107000000021")
         val partyWithoutGrants = AuthorizationParty(type = PartyType.Person, id = "666")
 
         val resultForPartyWithGrants = grantRepo.findAll(partyWithGrants, Pagination()).getOrElse {
@@ -178,7 +178,7 @@ class ExposedGrantRepositoryTest : FunSpec({
 
     test("findAll returns correct page size and totalItems") {
         insertTestData()
-        val party = AuthorizationParty(type = PartyType.OrganizationEntity, id = "0107000000021")
+        val party = AuthorizationParty(type = PartyType.MarketEntity, id = "0107000000021")
 
         val page = grantRepo.findAll(party, Pagination(page = 0, size = 2)).getOrElse { fail("findAll failed") }
 
@@ -189,7 +189,7 @@ class ExposedGrantRepositoryTest : FunSpec({
 
     test("findAll returns next page when page=1") {
         insertTestData()
-        val party = AuthorizationParty(type = PartyType.OrganizationEntity, id = "0107000000021")
+        val party = AuthorizationParty(type = PartyType.MarketEntity, id = "0107000000021")
 
         val page = grantRepo.findAll(party, Pagination(page = 1, size = 2)).getOrElse { fail("findAll failed") }
 
@@ -199,7 +199,7 @@ class ExposedGrantRepositoryTest : FunSpec({
 
     test("findAll returns partial last page") {
         insertTestData()
-        val party = AuthorizationParty(type = PartyType.OrganizationEntity, id = "0107000000021")
+        val party = AuthorizationParty(type = PartyType.MarketEntity, id = "0107000000021")
 
         val page = grantRepo.findAll(party, Pagination(page = 2, size = 2)).getOrElse { fail("findAll failed") }
 
@@ -209,7 +209,7 @@ class ExposedGrantRepositoryTest : FunSpec({
 
     test("findAll returns empty items but correct totalItems when page is beyond data") {
         insertTestData()
-        val party = AuthorizationParty(type = PartyType.OrganizationEntity, id = "0107000000021")
+        val party = AuthorizationParty(type = PartyType.MarketEntity, id = "0107000000021")
 
         val page =
             grantRepo.findAll(party, Pagination(page = 10, size = 2)).getOrElse { fail("findAll failed") }
@@ -220,7 +220,7 @@ class ExposedGrantRepositoryTest : FunSpec({
 
     test("findAll pages do not overlap") {
         insertTestData()
-        val party = AuthorizationParty(type = PartyType.OrganizationEntity, id = "0107000000021")
+        val party = AuthorizationParty(type = PartyType.MarketEntity, id = "0107000000021")
 
         val page0 = grantRepo.findAll(party, Pagination(page = 0, size = 2)).getOrElse { fail("page 0 failed") }
         val page1 = grantRepo.findAll(party, Pagination(page = 1, size = 2)).getOrElse { fail("page 1 failed") }

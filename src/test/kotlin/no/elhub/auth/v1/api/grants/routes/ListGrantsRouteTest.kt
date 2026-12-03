@@ -41,7 +41,7 @@ import kotlin.uuid.Uuid
 
 class ListGrantsRouteTest : FunSpec({
     val handler = mockk<ListGrantsHandler>()
-    val authorizedAgent = AuthorizationAgent("7070575000001", AgentType.OrganizationEntity)
+    val authorizedAgent = AuthorizationAgent("7070575000001", AgentType.MarketEntity)
     val grantedBy = AuthorizationAgent("abcdef12-3456-7890-abcd-ef1234567890", AgentType.Person)
     val organization = AuthorizationAgent("999888771", AgentType.Organization)
     val mixedAgents = listOf(grantedBy, organization, authorizedAgent)

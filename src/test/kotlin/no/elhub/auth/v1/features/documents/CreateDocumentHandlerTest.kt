@@ -31,7 +31,7 @@ import kotlin.time.Instant
 
 class CreateDocumentHandlerTest : FunSpec({
     val roles = mapOf(
-        "requestedBy" to AuthorizationAgent("supplier-1", AgentType.OrganizationEntity),
+        "requestedBy" to AuthorizationAgent("supplier-1", AgentType.MarketEntity),
         "requestedPrincipal" to AuthorizationAgent("org-1", AgentType.Organization),
         "requestedOf" to AuthorizationAgent("org-2", AgentType.Organization),
     )

@@ -42,7 +42,7 @@ private fun resolveMaskinportenParty(response: AuthInfoPolicy.Response): Authori
         log.warn("Unsupported authorizedFunctions={}", authorizedFunctions)
         return null
     }
-    return AuthorizationParty(id = actingGLN, type = PartyType.OrganizationEntity)
+    return AuthorizationParty(id = actingGLN, type = PartyType.MarketEntity)
         .also { log.info("Authorized party is $it") }
 }
 

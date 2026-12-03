@@ -31,10 +31,10 @@ private const val TEXT_VERSION_KEY = "textVersion"
 class RouteTest : FunSpec({
 
     val authorizedPerson = AuthorizationParty(id = UUID.randomUUID().toString(), type = PartyType.Person)
-    val authorizedOrganization = AuthorizationParty(id = "1234567890123", type = PartyType.OrganizationEntity)
+    val authorizedOrganization = AuthorizationParty(id = "1234567890123", type = PartyType.MarketEntity)
     val validUuid = "02fe286b-4519-4ba8-9c84-dc18bffc9eb3"
 
-    val requestedByParty = AuthorizationParty("gln1", PartyType.OrganizationEntity)
+    val requestedByParty = AuthorizationParty("gln1", PartyType.MarketEntity)
     val requestedFromParty = AuthorizationParty("nin1", PartyType.Person)
     val requestedToParty = AuthorizationParty("nin2", PartyType.Person)
 
@@ -108,7 +108,7 @@ class RouteTest : FunSpec({
             body.data.attributes.createdAt.shouldNotBeBlank()
             body.data.attributes.updatedAt.shouldNotBeBlank()
             body.data.relationships.requestedBy.data.id shouldBe requestedByParty.id
-            body.data.relationships.requestedBy.data.type shouldBe requestedByParty.type.name
+            body.data.relationships.requestedBy.data.type shouldBe "OrganizationEntity"
             body.data.relationships.requestedFrom.data.id shouldBe requestedFromParty.id
             body.data.relationships.requestedFrom.data.type shouldBe requestedFromParty.type.name
             body.data.relationships.requestedTo.data.id shouldBe requestedToParty.id
@@ -121,7 +121,7 @@ class RouteTest : FunSpec({
         coVerify(exactly = 1) { handler.invoke(any()) }
     }
 
-    test("GET /{id} returns OK with correct body when authorized as OrganizationEntity") {
+    test("GET /{id} returns OK with correct body when authorized as MarketEntity") {
         val authorizationRequest = AuthorizationRequest(
             id = UUID.fromString(validUuid),
             type = AuthorizationRequest.Type.ChangeOfBalanceSupplierForPerson,
@@ -154,7 +154,7 @@ class RouteTest : FunSpec({
             body.data.attributes.createdAt.shouldNotBeBlank()
             body.data.attributes.updatedAt.shouldNotBeBlank()
             body.data.relationships.requestedBy.data.id shouldBe requestedByParty.id
-            body.data.relationships.requestedBy.data.type shouldBe requestedByParty.type.name
+            body.data.relationships.requestedBy.data.type shouldBe "OrganizationEntity"
             body.data.relationships.requestedFrom.data.id shouldBe requestedFromParty.id
             body.data.relationships.requestedFrom.data.type shouldBe requestedFromParty.type.name
             body.data.relationships.requestedTo.data.id shouldBe requestedToParty.id

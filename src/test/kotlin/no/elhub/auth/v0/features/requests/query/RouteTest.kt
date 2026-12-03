@@ -35,7 +35,7 @@ class RouteTest : FunSpec({
 
     val authorizedPerson = AuthorizationParty(id = UUID.randomUUID().toString(), type = PartyType.Person)
 
-    val requestedByParty = AuthorizationParty("gln1", PartyType.OrganizationEntity)
+    val requestedByParty = AuthorizationParty("gln1", PartyType.MarketEntity)
     val requestedFromParty = AuthorizationParty("nin1", PartyType.Person)
     val requestedToParty = AuthorizationParty("nin2", PartyType.Person)
 
@@ -104,7 +104,7 @@ class RouteTest : FunSpec({
             body.data[0].attributes.createdAt.shouldNotBeBlank()
             body.data[0].attributes.updatedAt.shouldNotBeBlank()
             body.data[0].relationships.requestedBy.data.id shouldBe requestedByParty.id
-            body.data[0].relationships.requestedBy.data.type shouldBe requestedByParty.type.name
+            body.data[0].relationships.requestedBy.data.type shouldBe "OrganizationEntity"
             body.data[0].relationships.requestedFrom.data.id shouldBe requestedFromParty.id
             body.data[0].relationships.requestedFrom.data.type shouldBe requestedFromParty.type.name
             body.data[0].relationships.requestedTo.data.id shouldBe requestedToParty.id

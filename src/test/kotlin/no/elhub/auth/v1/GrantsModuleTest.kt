@@ -243,7 +243,7 @@ class GrantsModuleTest : FunSpec({
                     fixture.grant.id,
                     AuthorizationGrantStatus.Revoked,
                     fixture.grant.grantedTo,
-                    AuthorizationAgent("7080005053013", AgentType.OrganizationEntity),
+                    AuthorizationAgent("7080005053013", AgentType.MarketEntity),
                 )
             }
         }
@@ -366,7 +366,7 @@ private class GrantPatchFixture(
         sourceId = Uuid.random(),
         principal = principal,
         grantedBy = AuthorizationAgent("grantedBy-person", AgentType.Person),
-        grantedTo = AuthorizationAgent("7080005053246", AgentType.OrganizationEntity),
+        grantedTo = AuthorizationAgent("7080005053246", AgentType.MarketEntity),
         approvedBy = AuthorizationAgent("person-2", AgentType.Person),
         validFrom = Instant.parse("2026-10-01T08:00:00Z"),
         validTo = Instant.parse("2100-01-01T00:00:00Z"),

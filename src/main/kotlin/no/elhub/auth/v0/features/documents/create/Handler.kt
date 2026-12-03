@@ -28,7 +28,7 @@ class Handler(
         either {
             logger.info("event=authorization_document_creation type=${model.documentType}")
 
-            ensure(model.authorizedParty.type == PartyType.OrganizationEntity) {
+            ensure(model.authorizedParty.type == PartyType.MarketEntity) {
                 CreateError.InvalidPartyTypeError
             }
 

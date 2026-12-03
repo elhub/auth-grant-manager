@@ -22,7 +22,7 @@ import kotlin.time.Instant
 class ListRequestsHandlerTest : FunSpec({
     val requestRepository = mockk<RequestRepository>()
     val handler = ListRequestsHandler(requestRepository)
-    val agent = AuthorizationAgent("123456789", AgentType.OrganizationEntity)
+    val agent = AuthorizationAgent("123456789", AgentType.MarketEntity)
     val pagination = Pagination(page = 1, size = 2)
     val statuses = listOf(AuthorizationRequestStatus.Pending, AuthorizationRequestStatus.Approved)
     val request = AuthorizationRequest.new(
