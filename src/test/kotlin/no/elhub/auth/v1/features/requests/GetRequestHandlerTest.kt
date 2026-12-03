@@ -21,8 +21,8 @@ import kotlin.uuid.Uuid
 class GetRequestHandlerTest : FunSpec({
     val requestRepository = mockk<RequestRepository>()
     val handler = GetRequestHandler(requestRepository)
-    val requestedBy = AuthorizationAgent("123456789", AgentType.OrganizationEntity)
-    val requestedPrincipal = AuthorizationAgent("999888771", AgentType.OrganizationEntity)
+    val requestedBy = AuthorizationAgent("123456789", AgentType.MarketEntity)
+    val requestedPrincipal = AuthorizationAgent("999888771", AgentType.MarketEntity)
     val requestedOf = AuthorizationAgent("person-1", AgentType.Person)
     val requestId = Uuid.parse("123e4567-e89b-12d3-a456-426614174000")
     val timestamp = Instant.parse("2026-10-01T08:00:00Z")

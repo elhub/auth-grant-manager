@@ -49,7 +49,7 @@ class UpdateRequestRouteTest : FunSpec({
         externalReference = null,
         meta = JsonObject(emptyMap()),
         validTo = Instant.parse("2100-01-01T00:00:00Z"),
-        requestedBy = AuthorizationAgent("7080005053246", AgentType.OrganizationEntity),
+        requestedBy = AuthorizationAgent("7080005053246", AgentType.MarketEntity),
         requestedPrincipal = AuthorizationAgent("999888771", AgentType.Organization),
         requestedOf = requestedOf,
     )

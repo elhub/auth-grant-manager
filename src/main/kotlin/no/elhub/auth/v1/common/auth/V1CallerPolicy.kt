@@ -23,9 +23,9 @@ internal fun resolveCaller(response: AuthInfoPolicy.Response): AuthorizedCaller?
             AuthorizationAgent(personId, AgentType.Person)
         }
 
-        AgentType.OrganizationEntity -> {
+        AgentType.MarketEntity -> {
             val senderGln = response.authInfo?.originalSenderGLN?.takeIf { it.isNotBlank() } ?: return null
-            AuthorizationAgent(senderGln, AgentType.OrganizationEntity)
+            AuthorizationAgent(senderGln, AgentType.MarketEntity)
         }
     }
 

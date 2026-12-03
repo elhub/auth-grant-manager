@@ -22,11 +22,11 @@ private fun validateOrganizationRequestAgents(
     requestedPrincipal: AuthorizationAgent,
     requestedOf: AuthorizationAgent,
 ) {
-    if (requestedBy.type != AgentType.OrganizationEntity) {
+    if (requestedBy.type != AgentType.MarketEntity) {
         throw RequestCreationAgentError.RequestedByNotAllowed(
             requestType = requestType,
             actualAgentType = requestedBy.type,
-            expectedAgentType = AgentType.OrganizationEntity,
+            expectedAgentType = AgentType.MarketEntity,
         )
     }
     if (requestedPrincipal.type != AgentType.Organization) {

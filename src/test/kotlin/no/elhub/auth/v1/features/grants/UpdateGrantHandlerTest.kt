@@ -27,7 +27,7 @@ class UpdateGrantHandlerTest : FunSpec({
     val principal = AuthorizationAgent("999888771", AgentType.Organization)
     val actor = AuthorizationAgent("authenticated-person", AgentType.Person)
     val grantedBy = AuthorizationAgent("person-1", AgentType.Person)
-    val grantedTo = AuthorizationAgent("123456789", AgentType.OrganizationEntity)
+    val grantedTo = AuthorizationAgent("123456789", AgentType.MarketEntity)
     val grant = AuthorizationGrant.new(
         type = AuthorizationGrantType.Consumable,
         sourceType = AuthorizationGrantSourceType.Document,
@@ -143,7 +143,7 @@ class UpdateGrantHandlerTest : FunSpec({
         grantedBy,
         AuthorizationAgent("unrelated-person", AgentType.Person),
         AuthorizationAgent("unrelated-org", AgentType.Organization),
-        principal.copy(type = AgentType.OrganizationEntity),
+        principal.copy(type = AgentType.MarketEntity),
         grantedTo.copy(type = AgentType.Organization),
     ).forEach { agent ->
         test("denies ${agent.type} ${agent.id} revoking a grant") {

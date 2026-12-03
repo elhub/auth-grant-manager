@@ -29,7 +29,7 @@ class RouteTest : FunSpec({
     val validUuid = "02fe286b-4519-4ba8-9c84-dc18bffc9eb3"
     val authorizedSystem = AuthorizationParty(id = "id", type = PartyType.System)
     val authorizedPerson = AuthorizationParty(id = "1d024a64-abb0-47d1-9b81-5d98aaa1a8a9", type = PartyType.Person)
-    val authorizedOrg = AuthorizationParty(id = "1", type = PartyType.OrganizationEntity)
+    val authorizedOrg = AuthorizationParty(id = "1", type = PartyType.MarketEntity)
 
     val scope = AuthorizationScope(
         id = UUID.fromString("8844261a-5221-455c-a6cd-12a0d60724c2"),

@@ -101,7 +101,7 @@ class ExposedGrantRepositoryTest : FunSpec({
         scopes: List<GrantedAuthorizationScope> = emptyList(),
         principal: AuthorizationAgent = agent(AgentType.Organization),
         grantedBy: AuthorizationAgent = agent(AgentType.Person),
-        grantedTo: AuthorizationAgent = agent(AgentType.OrganizationEntity),
+        grantedTo: AuthorizationAgent = agent(AgentType.MarketEntity),
         approvedBy: AuthorizationAgent = agent(AgentType.Person),
         created: Instant = createdAt,
     ): AuthorizationGrant = withTransaction {
@@ -494,7 +494,7 @@ class ExposedGrantRepositoryTest : FunSpec({
             val targets = listOf(
                 agent(AgentType.Person),
                 AuthorizationAgent("999888771", AgentType.Organization),
-                AuthorizationAgent("7070575000001", AgentType.OrganizationEntity),
+                AuthorizationAgent("7070575000001", AgentType.MarketEntity),
             )
             val matching = targets.map { target ->
                 val grant = insertGrant(
@@ -503,7 +503,7 @@ class ExposedGrantRepositoryTest : FunSpec({
                     approvedBy = if (field == "approvedBy") target else agent(AgentType.Person),
                     grantedTo = if (field == "grantedTo") target else caller,
                 )
-                listOf(AgentType.Person, AgentType.Organization, AgentType.OrganizationEntity)
+                listOf(AgentType.Person, AgentType.Organization, AgentType.MarketEntity)
                     .filter { it != target.type }.forEach { wrongType ->
                         val wrongAgent = target.copy(type = wrongType)
                         insertGrant(
@@ -535,7 +535,7 @@ class ExposedGrantRepositoryTest : FunSpec({
                 AuthorizationAgent(internalId, AgentType.Person),
                 agent(AgentType.Person),
                 AuthorizationAgent("123456789", AgentType.Organization),
-                AuthorizationAgent("7070575000002", AgentType.OrganizationEntity),
+                AuthorizationAgent("7070575000002", AgentType.MarketEntity),
             ).forEach { unknown ->
                 val empty = repository.findAll(caller, Pagination(), emptyList(), filters(listOf(unknown)), emptyList())
                 empty.items shouldBe emptyList()
@@ -548,7 +548,7 @@ class ExposedGrantRepositoryTest : FunSpec({
         val caller = agent(AgentType.Person)
         val grantor = agent(AgentType.Person)
         val approver = agent(AgentType.Person)
-        val recipient = AuthorizationAgent("7070575000001", AgentType.OrganizationEntity)
+        val recipient = AuthorizationAgent("7070575000001", AgentType.MarketEntity)
         val older = insertGrant(
             principal = caller,
             grantedBy = grantor,

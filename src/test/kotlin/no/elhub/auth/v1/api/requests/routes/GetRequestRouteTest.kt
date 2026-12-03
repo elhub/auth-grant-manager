@@ -41,7 +41,7 @@ import kotlin.uuid.Uuid
 
 class GetRequestRouteTest : FunSpec({
     val handler = mockk<GetRequestHandler>()
-    val authorizedAgent = AuthorizationAgent("123456789", AgentType.OrganizationEntity)
+    val authorizedAgent = AuthorizationAgent("123456789", AgentType.MarketEntity)
     val requestId = Uuid.parse("123e4567-e89b-12d3-a456-426614174000")
     val timestamp = Instant.parse("2026-10-01T08:00:00Z")
     val request = AuthorizationRequest(
@@ -57,7 +57,7 @@ class GetRequestRouteTest : FunSpec({
         createdAt = timestamp,
         updatedAt = timestamp,
         requestedBy = authorizedAgent,
-        requestedPrincipal = AuthorizationAgent("999888771", AgentType.OrganizationEntity),
+        requestedPrincipal = AuthorizationAgent("999888771", AgentType.MarketEntity),
         requestedOf = AuthorizationAgent("person-1", AgentType.Person),
         decidedBy = null,
         authorizationGrants = null,

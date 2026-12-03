@@ -31,7 +31,7 @@ class PartyService(
 
             PartyIdentifierType.GlobalLocationNumber -> AuthorizationParty(
                 id = partyIdentifier.idValue,
-                type = PartyType.OrganizationEntity
+                type = PartyType.MarketEntity
             ).right()
         }
 }

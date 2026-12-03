@@ -22,11 +22,11 @@ private fun validateOrganizationDocumentAgents(
     requestedPrincipal: AuthorizationAgent,
     requestedOf: AuthorizationAgent,
 ) {
-    if (requestedBy.type != AgentType.OrganizationEntity) {
+    if (requestedBy.type != AgentType.MarketEntity) {
         throw DocumentCreationAgentError.RequestedByNotAllowed(
             documentType = documentType,
             actualAgentType = requestedBy.type,
-            expectedAgentType = AgentType.OrganizationEntity,
+            expectedAgentType = AgentType.MarketEntity,
         )
     }
     if (requestedPrincipal.type != AgentType.Organization) {

@@ -24,7 +24,7 @@ class HandlerTest : FunSpec({
     val authorizedSystem = AuthorizationParty(id = "some-elhub-service", type = PartyType.System)
     val grantedFor = AuthorizationParty(id = "person-1", type = PartyType.Person)
     val grantedBy = AuthorizationParty(id = "issuer-1", type = PartyType.Organization)
-    val grantedTo = AuthorizationParty(id = "org-entity-1", type = PartyType.OrganizationEntity)
+    val grantedTo = AuthorizationParty(id = "org-entity-1", type = PartyType.MarketEntity)
     val grantId = UUID.randomUUID()
     val scopeIds = listOf(UUID.randomUUID(), UUID.randomUUID())
 

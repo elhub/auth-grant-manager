@@ -28,7 +28,7 @@ import kotlin.time.Instant
 
 // Requests are built with AuthorizationRequest.create, so these tests also pin the scope shape toGrants relies on.
 class RequestToGrantsTest : FunSpec({
-    val requestedBy = AuthorizationAgent("7080005053246", AgentType.OrganizationEntity)
+    val requestedBy = AuthorizationAgent("7080005053246", AgentType.MarketEntity)
     val requestedPrincipal = AuthorizationAgent("999888771", AgentType.Organization)
     val requestedOf = AuthorizationAgent("person-1", AgentType.Person)
     val approvedBy = requestedOf

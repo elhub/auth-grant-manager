@@ -27,7 +27,7 @@ import java.time.OffsetDateTime
 import java.util.UUID
 
 class HandlerTest : FunSpec({
-    val requestedBy = AuthorizationParty(id = "1234567890123", type = PartyType.OrganizationEntity)
+    val requestedBy = AuthorizationParty(id = "1234567890123", type = PartyType.MarketEntity)
     val requestedFrom = AuthorizationParty(id = "requested-from", type = PartyType.Person)
     val requestedTo = AuthorizationParty(id = "requested-to", type = PartyType.Person)
 

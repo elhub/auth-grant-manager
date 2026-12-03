@@ -55,6 +55,18 @@ class ExposedPartyRepositoryTest : FunSpec({
         }
     }
 
+    test("findOrInsert reuses a stored market entity") {
+        val resourceId = "7080005053246"
+        withTransaction {
+            val first = partyRepo.findOrInsert(PartyType.MarketEntity, resourceId).getOrElse { error(it) }
+            val second = partyRepo.findOrInsert(PartyType.MarketEntity, resourceId).getOrElse { error(it) }
+
+            first.id shouldBe second.id
+            first.resourceId shouldBe resourceId
+            second.type shouldBe PartyType.MarketEntity
+        }
+    }
+
     test("Different type same resourceId produces two rows") {
         val rid = "DUPLICATE_KEY"
         withTransaction {

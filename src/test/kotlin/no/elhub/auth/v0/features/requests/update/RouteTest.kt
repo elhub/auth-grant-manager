@@ -38,7 +38,7 @@ class RouteTest : FunSpec({
     )
     val requestBody = JsonApiUpdateRequest(data = requestData)
 
-    val requestedByParty = AuthorizationParty("gln1", PartyType.OrganizationEntity)
+    val requestedByParty = AuthorizationParty("gln1", PartyType.MarketEntity)
     val requestedFromParty = AuthorizationParty("nin1", PartyType.Person)
     val requestedToParty = AuthorizationParty("nin2", PartyType.Person)
 
@@ -121,7 +121,7 @@ class RouteTest : FunSpec({
             body.data.attributes.createdAt.shouldNotBeBlank()
             body.data.attributes.updatedAt.shouldNotBeBlank()
             body.data.relationships.requestedBy.data.id shouldBe requestedByParty.id
-            body.data.relationships.requestedBy.data.type shouldBe requestedByParty.type.name
+            body.data.relationships.requestedBy.data.type shouldBe "OrganizationEntity"
             body.data.relationships.requestedFrom.data.id shouldBe requestedFromParty.id
             body.data.relationships.requestedFrom.data.type shouldBe requestedFromParty.type.name
             body.data.relationships.requestedTo.data.id shouldBe requestedToParty.id

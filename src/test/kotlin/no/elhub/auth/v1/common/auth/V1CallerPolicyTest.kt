@@ -59,8 +59,8 @@ class V1CallerPolicyTest : FunSpec({
         )
 
         resolveCaller(response) shouldBe AuthorizedCaller(
-            actor = AuthorizationAgent("7080005053013", AgentType.OrganizationEntity),
-            principal = AuthorizationAgent("7080005053246", AgentType.OrganizationEntity),
+            actor = AuthorizationAgent("7080005053013", AgentType.MarketEntity),
+            principal = AuthorizationAgent("7080005053246", AgentType.MarketEntity),
         )
     }
 

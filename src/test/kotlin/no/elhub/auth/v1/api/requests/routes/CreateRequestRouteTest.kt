@@ -47,7 +47,7 @@ import kotlin.uuid.Uuid
 import no.elhub.auth.v0.features.common.party.PartyService as AgentService
 
 class CreateRequestRouteTest : FunSpec({
-    val authorizedAgent = AuthorizationAgent("123456789", AgentType.OrganizationEntity)
+    val authorizedAgent = AuthorizationAgent("123456789", AgentType.MarketEntity)
     val requestedPrincipal = AuthorizationAgent("999888771", AgentType.Organization)
     val requestedOf = AuthorizationAgent("999888772", AgentType.Organization)
     val grantValidFrom = Instant.parse("2100-01-01T00:00:00Z")

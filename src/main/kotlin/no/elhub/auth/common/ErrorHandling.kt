@@ -181,7 +181,7 @@ private fun toMetadataApiErrorResponse(role: String, title: String, typeDescript
 
 private fun PartyType.toApiDescription() = when (this) {
     PartyType.Organization -> "an organization"
-    PartyType.OrganizationEntity -> "a market entity"
+    PartyType.MarketEntity -> "a market entity"
     PartyType.Person -> "a person"
     PartyType.System -> "a system"
 }

@@ -50,7 +50,7 @@ class UpdateGrantRouteTest : FunSpec({
         sourceId = Uuid.random(),
         principal = principal,
         grantedBy = principal,
-        grantedTo = AuthorizationAgent("7080005053246", AgentType.OrganizationEntity),
+        grantedTo = AuthorizationAgent("7080005053246", AgentType.MarketEntity),
         approvedBy = principal,
         validFrom = Instant.parse("2026-10-01T08:00:00Z"),
         validTo = Instant.parse("2100-01-01T00:00:00Z"),

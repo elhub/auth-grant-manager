@@ -3,6 +3,7 @@ package no.elhub.auth.v0.features.documents.create.dto
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import no.elhub.auth.v0.features.common.dto.JsonApiResourceMetaMap
+import no.elhub.auth.v0.features.common.party.dto.toJsonApiRelationship
 import no.elhub.auth.v0.features.common.toTimeZoneOffsetString
 import no.elhub.auth.v0.features.documents.AuthorizationDocument
 import no.elhub.auth.v0.features.documents.DOCUMENTS_PATH
@@ -11,8 +12,6 @@ import no.elhub.auth.v0.features.documents.common.dto.AuthorizationDocumentRespo
 import no.elhub.auth.v0.features.documents.common.dto.AuthorizationDocumentResponseRelationships
 import no.elhub.devxp.jsonapi.model.JsonApiLinks
 import no.elhub.devxp.jsonapi.model.JsonApiMeta
-import no.elhub.devxp.jsonapi.model.JsonApiRelationshipData
-import no.elhub.devxp.jsonapi.model.JsonApiRelationshipToOne
 import no.elhub.devxp.jsonapi.response.JsonApiResponse
 import no.elhub.devxp.jsonapi.response.JsonApiResponseResourceObjectWithRelationshipsAndMetaAndLinks
 
@@ -35,24 +34,9 @@ fun AuthorizationDocument.toCreateDocumentResponse() = CreateDocumentResponse(
             updatedAt = this.updatedAt.toTimeZoneOffsetString(),
         ),
         relationships = AuthorizationDocumentResponseRelationships(
-            requestedBy = JsonApiRelationshipToOne(
-                data = JsonApiRelationshipData(
-                    type = this.requestedBy.type.name,
-                    id = this.requestedBy.id,
-                )
-            ),
-            requestedFrom = JsonApiRelationshipToOne(
-                data = JsonApiRelationshipData(
-                    type = this.requestedFrom.type.name,
-                    id = this.requestedFrom.id,
-                )
-            ),
-            requestedTo = JsonApiRelationshipToOne(
-                data = JsonApiRelationshipData(
-                    type = this.requestedTo.type.name,
-                    id = this.requestedTo.id,
-                )
-            )
+            requestedBy = this.requestedBy.toJsonApiRelationship(),
+            requestedFrom = this.requestedFrom.toJsonApiRelationship(),
+            requestedTo = this.requestedTo.toJsonApiRelationship(),
         ),
         meta = JsonApiResourceMetaMap(
             buildMap {

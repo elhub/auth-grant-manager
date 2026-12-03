@@ -27,8 +27,8 @@ class GetDocumentHandlerTest : FunSpec({
     val documentRepository = mockk<DocumentRepository>()
     val grantRepository = mockk<GrantRepository>()
     val handler = GetDocumentHandler(documentRepository, grantRepository)
-    val requestedBy = AuthorizationAgent("123456789", AgentType.OrganizationEntity)
-    val requestedPrincipal = AuthorizationAgent("999888771", AgentType.OrganizationEntity)
+    val requestedBy = AuthorizationAgent("123456789", AgentType.MarketEntity)
+    val requestedPrincipal = AuthorizationAgent("999888771", AgentType.MarketEntity)
     val requestedOf = AuthorizationAgent("person-1", AgentType.Person)
     val document = AuthorizationDocument.new(
         documentType = AuthorizationDocumentType.ChangeOfEnergySupplierForOrganization,

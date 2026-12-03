@@ -44,7 +44,7 @@ class HandlerTest : FunSpec({
     val requestedFromIdentifier = PartyIdentifier(PartyIdentifierType.NationalIdentityNumber, "01010112345")
     val requestedToIdentifier = requestedFromIdentifier
 
-    val requestedByParty = AuthorizationParty(id = requestedByIdentifier.idValue, type = PartyType.OrganizationEntity)
+    val requestedByParty = AuthorizationParty(id = requestedByIdentifier.idValue, type = PartyType.MarketEntity)
     val requestedFromParty = AuthorizationParty(id = "person-1", type = PartyType.Person)
     val requestedToParty = requestedFromParty
 
@@ -109,7 +109,7 @@ class HandlerTest : FunSpec({
         coEvery { partyService.resolve(requestedToIdentifier) } returns requestedToParty.right()
     }
 
-    test("returns InvalidPartyTypeError when authorized party is not an OrganizationEntity") {
+    test("returns InvalidPartyTypeError when authorized party is not a MarketEntity") {
         val businessHandler = mockk<DocumentBusinessHandler>()
         val signatureService = mockk<SignatureService>()
         val documentRepository = mockk<DocumentRepository>()
@@ -192,7 +192,7 @@ class HandlerTest : FunSpec({
         coEvery { partyService.resolve(requestedByIdentifier) } returns requestedByParty.right()
 
         val handler = Handler(businessHandler, signatureService, documentRepository, partyService, fileGenerator)
-        val otherAuthorizedParty = AuthorizationParty(id = "other", type = PartyType.OrganizationEntity)
+        val otherAuthorizedParty = AuthorizationParty(id = "other", type = PartyType.MarketEntity)
 
         val response = handler(model.copy(authorizedParty = otherAuthorizedParty))
 

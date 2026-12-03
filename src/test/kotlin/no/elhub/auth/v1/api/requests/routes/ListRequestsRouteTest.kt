@@ -38,7 +38,7 @@ import kotlin.time.Instant
 
 class ListRequestsRouteTest : FunSpec({
     val handler = mockk<ListRequestsHandler>()
-    val authorizedAgent = AuthorizationAgent("123456789", AgentType.OrganizationEntity)
+    val authorizedAgent = AuthorizationAgent("123456789", AgentType.MarketEntity)
     val request = AuthorizationRequest.new(
         requestType = AuthorizationRequestType.ChangeOfEnergySupplierForOrganization,
         requestedScopes = emptyList(),

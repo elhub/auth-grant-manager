@@ -41,7 +41,7 @@ fun AuthorizationAgent.toResponseRelationship() = ResponseRelationship(
         type = when (type) {
             AgentType.Person -> AgentTypeResponse.Person
             AgentType.Organization -> AgentTypeResponse.Organization
-            AgentType.OrganizationEntity -> AgentTypeResponse.MarketEntity
+            AgentType.MarketEntity -> AgentTypeResponse.MarketEntity
             AgentType.System -> error("System agents cannot be represented in v1 responses")
         },
         id = id,

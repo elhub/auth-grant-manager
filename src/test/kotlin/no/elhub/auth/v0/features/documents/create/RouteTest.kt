@@ -44,7 +44,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 class RouteTest : FunSpec({
-    val authorizedOrg = AuthorizationParty(id = "1", type = PartyType.OrganizationEntity)
+    val authorizedOrg = AuthorizationParty(id = "1", type = PartyType.MarketEntity)
     val byAuthParty = AuthorizationParty("gln1", PartyType.Organization)
     val fromAuthParty = AuthorizationParty("nin1", PartyType.Person)
     val toAuthParty = AuthorizationParty("nin2", PartyType.Person)

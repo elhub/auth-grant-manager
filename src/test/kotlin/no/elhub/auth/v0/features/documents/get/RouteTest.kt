@@ -55,7 +55,7 @@ class RouteTest : FunSpec({
         updatedAt = currentTimeOslo()
     )
     val authorizedPerson = AuthorizationParty(id = "1d024a64-abb0-47d1-9b81-5d98aaa1a8a9", type = PartyType.Person)
-    val authorizedOrg = AuthorizationParty(id = "1", type = PartyType.OrganizationEntity)
+    val authorizedOrg = AuthorizationParty(id = "1", type = PartyType.MarketEntity)
 
     lateinit var handler: Handler
 

@@ -26,7 +26,7 @@ import kotlin.random.Random
 
 class RouteTest : FunSpec({
 
-    val authorizedOrg = AuthorizationParty(id = "1", type = PartyType.OrganizationEntity)
+    val authorizedOrg = AuthorizationParty(id = "1", type = PartyType.MarketEntity)
     lateinit var handler: Handler
 
     beforeAny {

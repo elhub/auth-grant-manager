@@ -24,7 +24,7 @@ class Handler(
     suspend operator fun invoke(model: CreateRequestModel): Either<CreateError, AuthorizationRequest> = either {
         logger.info("event=authorization_request_creation type=${model.requestType}")
 
-        ensure(model.authorizedParty.type == PartyType.OrganizationEntity) {
+        ensure(model.authorizedParty.type == PartyType.MarketEntity) {
             CreateError.InvalidPartyTypeError
         }
 

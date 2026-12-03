@@ -28,7 +28,7 @@ class ListAuthorizationGrantsResponseTest : FunSpec({
     test("preserves all agent filters, statuses and types in every pagination link") {
         val person = AuthorizationAgent("abcdef12-3456-7890-abcd-ef1234567890", AgentType.Person)
         val organization = AuthorizationAgent("999888771", AgentType.Organization)
-        val entity = AuthorizationAgent("7070575000001", AgentType.OrganizationEntity)
+        val entity = AuthorizationAgent("7070575000001", AgentType.MarketEntity)
         val agentFilters = GrantAgentFilters(
             grantedBy = listOf(person, organization, entity),
             principal = listOf(organization, person),

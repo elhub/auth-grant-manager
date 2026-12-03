@@ -41,14 +41,7 @@ fun AuthorizationDocument.toGetSingleResponse() =
                 requestedBy = this.requestedBy.toJsonApiRelationship(),
                 requestedFrom = this.requestedFrom.toJsonApiRelationship(),
                 requestedTo = this.requestedTo.toJsonApiRelationship(),
-                signedBy = this.signedBy?.let {
-                    JsonApiRelationshipToOne(
-                        data = JsonApiRelationshipData(
-                            type = it.type.name,
-                            id = it.id
-                        )
-                    )
-                },
+                signedBy = this.signedBy?.toJsonApiRelationship(),
                 authorizationGrant = this.grantId?.let {
                     JsonApiRelationshipToOne(
                         data = JsonApiRelationshipData(

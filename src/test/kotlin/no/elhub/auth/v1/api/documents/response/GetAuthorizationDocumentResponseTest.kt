@@ -10,7 +10,7 @@ import no.elhub.auth.v1.domain.AuthorizationDocumentType
 import kotlin.time.Instant
 
 class GetAuthorizationDocumentResponseTest : FunSpec({
-    val agent = AuthorizationAgent("123456789", AgentType.OrganizationEntity)
+    val agent = AuthorizationAgent("123456789", AgentType.MarketEntity)
 
     test("factory retains requested grant dates and response exposes them") {
         val validFrom = Instant.parse("2100-01-01T00:00:00Z")

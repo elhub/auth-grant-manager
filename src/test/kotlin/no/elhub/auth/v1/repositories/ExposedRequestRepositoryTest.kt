@@ -707,7 +707,7 @@ class ExposedRequestRepositoryTest : FunSpec({
         test("a stored ${details::class.simpleName} request produces the same grants as the created one") {
             val requestedOf = agent(AgentType.Person)
             val created = AuthorizationRequest.create(
-                requestedBy = agent(AgentType.OrganizationEntity),
+                requestedBy = agent(AgentType.MarketEntity),
                 requestedPrincipal = agent(AgentType.Organization),
                 requestedOf = requestedOf,
                 details = details,

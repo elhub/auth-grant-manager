@@ -24,7 +24,7 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 class RepositoryMetricsDecoratorsTest : FunSpec({
-    val supplier = AuthorizationAgent("7080005053246", AgentType.OrganizationEntity)
+    val supplier = AuthorizationAgent("7080005053246", AgentType.MarketEntity)
     val principal = AuthorizationAgent("999888771", AgentType.Organization)
     val person = AuthorizationAgent("person-1", AgentType.Person)
     val request = AuthorizationRequest.create(

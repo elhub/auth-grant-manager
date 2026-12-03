@@ -28,7 +28,7 @@ class HandlerTest : FunSpec({
     val newStatus = Status.Exhausted
     val grantedFor = AuthorizationParty(id = "person-1", type = PartyType.Person)
     val grantedBy = AuthorizationParty(id = "issuer-1", type = PartyType.Organization)
-    val grantedTo = AuthorizationParty(id = "org-entity-1", type = PartyType.OrganizationEntity)
+    val grantedTo = AuthorizationParty(id = "org-entity-1", type = PartyType.MarketEntity)
     val scopeIds = listOf(UUID.randomUUID(), UUID.randomUUID())
 
     val updatedGrant = AuthorizationGrant(

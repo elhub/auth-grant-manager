@@ -13,7 +13,7 @@ import no.elhub.auth.common.integrations.ediel.EdielRedirectClient
 import no.elhub.auth.common.integrations.ediel.EdielRedirectRequestException
 
 class RedirectUriValidatorTest : FunSpec({
-    val requestedBy = AuthorizationParty("7080000000000", PartyType.OrganizationEntity)
+    val requestedBy = AuthorizationParty("7080000000000", PartyType.MarketEntity)
     lateinit var edielRedirectClient: EdielRedirectClient
 
     beforeTest {
