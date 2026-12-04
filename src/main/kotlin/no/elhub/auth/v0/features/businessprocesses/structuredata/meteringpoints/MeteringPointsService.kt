@@ -6,7 +6,6 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.header
-import io.ktor.client.request.parameter
 import io.ktor.http.isSuccess
 import no.elhub.auth.common.ELHUB_TRACE_ID_HEADER
 import no.elhub.auth.common.TraceIdContext
@@ -17,9 +16,8 @@ import no.elhub.auth.v0.features.businessprocesses.structuredata.common.mapError
 import org.slf4j.LoggerFactory
 
 interface MeteringPointsService {
-    suspend fun getMeteringPointByIdAndElhubInternalId(
+    suspend fun getMeteringPointById(
         meteringPointId: String,
-        elhubInternalId: String,
     ): Either<ClientError, MeteringPointResponse>
 
     suspend fun getMeteringPointsByIds(
@@ -37,24 +35,19 @@ class MeteringPointsApi(
 ) : MeteringPointsService {
     private val logger = LoggerFactory.getLogger(MeteringPointsService::class.java)
 
-    override suspend fun getMeteringPointByIdAndElhubInternalId(
-        meteringPointId: String,
-        elhubInternalId: String,
-    ): Either<ClientError, MeteringPointResponse> = getMeteringPoint(meteringPointId, endUserId = elhubInternalId)
+    override suspend fun getMeteringPointById(meteringPointId: String): Either<ClientError, MeteringPointResponse> =
+        getMeteringPoint(url = "${meteringPointsApiConfig.serviceUrl}/metering-points/$meteringPointId")
 
     override suspend fun getMeteringPointsByIds(
         meteringPointIds: List<String>,
     ): List<MeteringPointResponse> = meteringPointIds.map { meteringPointId ->
-        getMeteringPoint(meteringPointId).fold(
+        getMeteringPointById(meteringPointId = meteringPointId).fold(
             ifLeft = { throw MeteringPointsLookupException(it) },
             ifRight = { it },
         )
     }
 
-    private suspend fun getMeteringPoint(
-        meteringPointId: String,
-        endUserId: String? = null,
-    ): Either<ClientError, MeteringPointResponse> {
+    private suspend fun getMeteringPoint(url: String): Either<ClientError, MeteringPointResponse> {
         val traceId = TraceIdContext.currentOrNull()
         if (traceId == null) {
             logger.error("event=metering_point_lookup_missing_trace_id")
@@ -62,8 +55,7 @@ class MeteringPointsApi(
 
         return Either.catch {
             val jwtToken = tokenProvider.getToken()
-            val response = client.get("${meteringPointsApiConfig.serviceUrl}/metering-points/$meteringPointId") {
-                parameter("endUserId", endUserId)
+            val response = client.get(url) {
                 header("Authorization", "Bearer $jwtToken")
                 header("User-Agent", "auth-grant-manager")
                 traceId?.let { header(ELHUB_TRACE_ID_HEADER, it) }
