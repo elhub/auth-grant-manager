@@ -30,10 +30,8 @@ class MeteringPointsApiTest : FunSpec({
     val validMeteringPointId = "300362000000000008"
     val secondMeteringPointId = "300362000000000009"
     val nonExistingMeteringPointId = "300362000000000000"
-    val endUserId = "d6784082-8344-e733-e053-02058d0a6752"
     lateinit var traceId: String
     var capturedTraceId: String? = null
-    var capturedEndUserId: String? = null
     val serviceUrl = "http://localhost:8080"
     val config = MeteringPointsApiConfig(
         serviceUrl = serviceUrl,
@@ -55,10 +53,8 @@ class MeteringPointsApiTest : FunSpec({
         engine {
             addHandler { request ->
                 capturedTraceId = request.headers[ELHUB_TRACE_ID_HEADER]
-                capturedEndUserId = request.url.parameters["endUserId"]
                 when (request.url.fullPath) {
-                    "/metering-points/$validMeteringPointId",
-                    "/metering-points/$validMeteringPointId?endUserId=$endUserId" -> {
+                    "/metering-points/$validMeteringPointId" -> {
                         respond(
                             content = """
                                 {
@@ -94,7 +90,6 @@ class MeteringPointsApiTest : FunSpec({
     beforeTest {
         traceId = UUID.randomUUID().toString()
         capturedTraceId = null
-        capturedEndUserId = null
         MDC.put(TRACE_ID_MDC_KEY, traceId)
     }
 
@@ -103,7 +98,7 @@ class MeteringPointsApiTest : FunSpec({
     }
 
     test("Includes trace id header from MDC in outgoing request") {
-        service.getMeteringPointByIdAndElhubInternalId(validMeteringPointId, endUserId).shouldBeRight()
+        service.getMeteringPointById(validMeteringPointId).shouldBeRight()
 
         capturedTraceId shouldBe traceId
     }
@@ -111,21 +106,20 @@ class MeteringPointsApiTest : FunSpec({
     test("Missing trace id in MDC does not fail request") {
         MDC.remove(TRACE_ID_MDC_KEY)
 
-        val response = service.getMeteringPointByIdAndElhubInternalId(validMeteringPointId, endUserId)
+        val response = service.getMeteringPointById(validMeteringPointId)
 
         response.shouldBeRight()
         capturedTraceId.shouldBeNull()
     }
 
-    test("Fetches a metering point for the specified end user") {
-        val response = service.getMeteringPointByIdAndElhubInternalId(validMeteringPointId, endUserId)
+    test("Valid metering point id") {
+        val response = service.getMeteringPointById(validMeteringPointId)
         response.shouldBeRight()
         response.value.data.id shouldBe validMeteringPointId
-        capturedEndUserId shouldBe endUserId
     }
 
     test("Non existing metering point") {
-        val response = service.getMeteringPointByIdAndElhubInternalId(nonExistingMeteringPointId, endUserId)
+        val response = service.getMeteringPointById(nonExistingMeteringPointId)
         response.shouldBeLeft()
         response.value shouldBe ClientError.NotFound
     }
