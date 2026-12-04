@@ -128,6 +128,13 @@ class ErrorHandlingTest : FunSpec({
             "The requested principal does not own all requested metering points",
         ),
         ErrorCase(
+            DocumentPreparationError.RequestedPrincipalLookupFailure(ClientError.BadRequest),
+            HttpStatusCode.UnprocessableEntity,
+            "Validation error",
+            "The requested principal could not be found",
+        ),
+
+        ErrorCase(
             DocumentPreparationError.RequestedPrincipalLookupFailure(ClientError.NotFound),
             HttpStatusCode.UnprocessableEntity,
             "Validation error",
@@ -141,6 +148,12 @@ class ErrorHandlingTest : FunSpec({
         ),
         ErrorCase(
             DocumentPreparationError.RequestedPrincipalNameLookupFailure(ClientError.NotFound),
+            HttpStatusCode.UnprocessableEntity,
+            "Validation error",
+            "The requested principal could not be found",
+        ),
+        ErrorCase(
+            DocumentPreparationError.RequestedPrincipalNameLookupFailure(ClientError.BadRequest),
             HttpStatusCode.UnprocessableEntity,
             "Validation error",
             "The requested principal could not be found",
@@ -170,6 +183,12 @@ class ErrorHandlingTest : FunSpec({
             "The requested principal could not be found",
         ),
         ErrorCase(
+            RequestPreparationError.RequestedPrincipalLookupFailure(ClientError.BadRequest),
+            HttpStatusCode.UnprocessableEntity,
+            "Validation error",
+            "The requested principal could not be found",
+        ),
+        ErrorCase(
             RequestPreparationError.RequestedByLookupFailure(ClientError.NotFound),
             HttpStatusCode.UnprocessableEntity,
             "Validation error",
@@ -177,6 +196,12 @@ class ErrorHandlingTest : FunSpec({
         ),
         ErrorCase(
             RequestPreparationError.RequestedPrincipalNameLookupFailure(ClientError.NotFound),
+            HttpStatusCode.UnprocessableEntity,
+            "Validation error",
+            "The requested principal could not be found",
+        ),
+        ErrorCase(
+            RequestPreparationError.RequestedPrincipalNameLookupFailure(ClientError.BadRequest),
             HttpStatusCode.UnprocessableEntity,
             "Validation error",
             "The requested principal could not be found",
