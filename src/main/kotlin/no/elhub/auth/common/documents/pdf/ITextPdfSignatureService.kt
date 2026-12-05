@@ -12,6 +12,9 @@ import com.itextpdf.signatures.BouncyCastleDigest
 import com.itextpdf.signatures.IExternalSignatureContainer
 import com.itextpdf.signatures.PdfPKCS7
 import com.itextpdf.signatures.SignatureUtil
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.bouncycastle.asn1.ASN1OctetString
 import org.bouncycastle.asn1.ASN1Primitive
 import org.bouncycastle.asn1.ASN1String
@@ -20,7 +23,6 @@ import org.slf4j.LoggerFactory
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
-import java.math.BigInteger
 import java.security.MessageDigest
 import java.security.PrivateKey
 import java.security.Security
@@ -28,12 +30,14 @@ import java.security.cert.Certificate
 import java.security.cert.CertificateFactory
 import java.security.cert.X509CRL
 import java.security.cert.X509Certificate
+import java.util.Arrays
 import java.util.Date
 import com.itextpdf.signatures.PdfSigner as ITextPdfSigner
 
 class ITextPdfSignatureService(
     private val certificateProvider: CertificateProvider,
     private val signatureProvider: SignatureProvider,
+    private val baselineLt: ElhubBaselineLt? = null,
 ) : PdfSigner, PdfSignatureValidator {
     companion object {
         const val NATIONAL_ID_EXTENSION_OID = "2.16.578.1.61.2.4"
@@ -41,6 +45,7 @@ class ITextPdfSignatureService(
         const val SHA_256 = "SHA-256"
 
         const val SIGNATURE_ESTIMATED_SIZE = 8192
+        private const val ELHUB_SIGNATURE_FIELD = "Signature1"
 
         init {
             if (Security.getProvider("BC") == null) {
@@ -52,8 +57,10 @@ class ITextPdfSignatureService(
     private val log = LoggerFactory.getLogger(ITextPdfSignatureService::class.java)
 
     override suspend fun sign(fileByteArray: ByteArray): ByteArray {
+        val baselineLt = checkNotNull(baselineLt) { "Elhub B-LT configuration is required for signing" }
         val signingCert = certificateProvider.getElhubSigningCertificate()
         val certChain = arrayOf<Certificate>(signingCert, certificateProvider.getElhubIntermediateCertificate())
+        val tsaClient = baselineLt.tsaClient()
 
         var capturedHash: ByteArray? = null
         var capturedAuthenticatedAttributes: ByteArray? = null
@@ -83,9 +90,9 @@ class ITextPdfSignatureService(
                 preparedOutput,
                 StampingProperties().useAppendMode()
             )
-            signer.signerProperties.setFieldName("Signature1")
+            signer.signerProperties.setFieldName(ELHUB_SIGNATURE_FIELD)
             signer.signerProperties.setCertificationLevel(AccessPermissions.FORM_FIELDS_MODIFICATION)
-            signer.signExternalContainer(captureContainer, SIGNATURE_ESTIMATED_SIZE)
+            signer.signExternalContainer(captureContainer, SIGNATURE_ESTIMATED_SIZE + tsaClient.tokenSizeEstimate)
         }
 
         if (phase1Result.isFailure) throw PdfSigningException.SigningDataGenerationError
@@ -97,31 +104,25 @@ class ITextPdfSignatureService(
 
         val extSignature = signatureProvider.fetchSignature(authenticatedAttributes)
 
-        sgn.setExternalSignatureValue(extSignature, null, "RSA", null)
-        val encodedPkcs7 = sgn.getEncodedPKCS7(hash, ITextPdfSigner.CryptoStandard.CADES, null, emptyList(), null)
+        return withContext(Dispatchers.IO) {
+            try {
+                sgn.setExternalSignatureValue(extSignature, null, "RSA", null)
+                val encodedPkcs7 = sgn.getEncodedPKCS7(hash, ITextPdfSigner.CryptoStandard.CADES, tsaClient, emptyList(), null)
+                val embedContainer = object : IExternalSignatureContainer {
+                    override fun sign(data: InputStream): ByteArray = encodedPkcs7
+                    override fun modifySigningDictionary(signDic: PdfDictionary) = Unit
+                }
 
-        val embedContainer = object : IExternalSignatureContainer {
-            override fun sign(data: InputStream): ByteArray = encodedPkcs7
-
-            override fun modifySigningDictionary(signDic: PdfDictionary) {
-                // The signature dictionary is finalized in the preparation step above.
+                val finalOutput = ByteArrayOutputStream()
+                ITextPdfSigner.signDeferred(PdfReader(preparedPdf.inputStream()), ELHUB_SIGNATURE_FIELD, finalOutput, embedContainer)
+                val signedPdf = finalOutput.toByteArray()
+                baselineLt.appendValidationData(signedPdf, ELHUB_SIGNATURE_FIELD)
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                log.warn("Failed to complete Elhub PDF seal", error)
+                throw PdfSigningException.AddSignatureToSignatureError
             }
         }
-
-        val finalOutput = ByteArrayOutputStream()
-        val phase3Result = runCatching {
-            ITextPdfSigner.signDeferred(
-                PdfReader(preparedPdf.inputStream()),
-                "Signature1",
-                finalOutput,
-                embedContainer
-            )
-        }
-
-        return phase3Result.fold(
-            onSuccess = { finalOutput.toByteArray() },
-            onFailure = { throw PdfSigningException.AddSignatureToSignatureError }
-        )
     }
 
     override fun validateSignaturesAndReturnSignatory(
@@ -139,21 +140,31 @@ class ITextPdfSignatureService(
         }
 
         validateElhubSignature(elhubSignature, elhubExpectedCert)
-        verifyNewMatchesOriginalByByteRange(elhubSignature, originalFile, file)
+        if (file.size < originalFile.size || !Arrays.equals(file, 0, originalFile.size, originalFile, 0, originalFile.size)) {
+            throw PdfValidationException.OriginalDocumentMismatch
+        }
 
         val expectedBankIdRoots = certificateProvider.getBankIdRootCertificates()
         val bankIdSignature = parsedDocument.signatures.getOrNull(1) ?: throw PdfValidationException.MissingBankIdSignature
 
         ensureNoDisallowedChangesBetweenSignatures(
-            elhubSignature,
+            originalFile.size.toLong(),
             bankIdSignature,
             parsedDocument.allRevisionEofs
         )
 
+        // The DSS shipped by Elhub is not evidence supplied for the BankID signature.
+        val issuedCrls = if (originalFile.size > elhubSignature.revisionEof) {
+            PdfDocument(PdfReader(originalFile.inputStream())).use {
+                parseDssCrls(it.catalog.pdfObject.getAsDictionary(PdfName.DSS)).toSet()
+            }
+        } else {
+            emptySet()
+        }
         return validateBankIdSignatureAndReturnSignatory(
             signature = bankIdSignature,
             expectedRoots = expectedBankIdRoots,
-            dssCrls = parsedDocument.dssCrls
+            dssCrls = parsedDocument.dssCrls.filterNot { it in issuedCrls }
         )
     }
 
@@ -161,7 +172,7 @@ class ITextPdfSignatureService(
         PdfDocument(PdfReader(file.inputStream())).use { document ->
             val signatureUtil = SignatureUtil(document)
             val parsedSignatures = signatureUtil.getSignatureNames().mapNotNull { fieldName ->
-                parseSignature(signatureUtil, fieldName, signatureUtil.getRevision(fieldName))
+                parseSignature(signatureUtil, fieldName)
             }
             val dssDictionary = document.getCatalog().pdfObject.getAsDictionary(PdfName.DSS)
             ParsedDocument(
@@ -186,16 +197,13 @@ class ITextPdfSignatureService(
             }
     }
 
-    private fun parseSignature(signatureUtil: SignatureUtil, fieldName: String, revision: Int): ParsedSignature? {
+    private fun parseSignature(signatureUtil: SignatureUtil, fieldName: String): ParsedSignature? {
         val signature = signatureUtil.getSignature(fieldName) ?: return null
         val pkcs7 = runCatching { signatureUtil.readSignatureData(fieldName) }.getOrNull() ?: return null
-        val byteRange = signature.byteRange?.toLongArray()?.map(BigInteger::valueOf) ?: emptyList()
+        val byteRange = signature.byteRange?.toLongArray() ?: longArrayOf()
         val revisionEof = signatureUtil.extractRevision(fieldName)?.use { it.readBytes().size.toLong() } ?: 0L
         return ParsedSignature(
-            fieldName = fieldName,
-            revision = revision,
             revisionEof = revisionEof,
-            isTimestampSignature = pkcs7.isTsp || signature.type == PdfName.DocTimeStamp,
             pkcs7 = pkcs7,
             signingCertificate = pkcs7.signingCertificate,
             certificateChain = pkcs7.signCertificateChain.filterIsInstance<X509Certificate>(),
@@ -218,38 +226,17 @@ class ITextPdfSignatureService(
     }
 
     private fun ensureNoDisallowedChangesBetweenSignatures(
-        elhubSignature: ParsedSignature,
+        originalSize: Long,
         bankIdSignature: ParsedSignature,
         allRevisionEofs: List<Long>,
     ) {
-        // allRevisionEofs (from PdfRevisionsReader) and revisionEof (from ByteRange) can differ by a few bytes
-        // due to iText 9's getNextEof() including trailing EOL bytes that the ByteRange does not.
-        // Use >= to match each signature to its revision by index, then verify they are consecutive.
-        val elhubIdx = allRevisionEofs.indexOfFirst { it >= elhubSignature.revisionEof }
+        // The stored PDF can end with an Elhub DSS update. Require the BankID revision to immediately follow it.
+        // iText's revision EOF can include trailing EOL bytes beyond the signed byte range.
+        val originalIdx = allRevisionEofs.indexOfFirst { it >= originalSize }
         val bankIdIdx = allRevisionEofs.indexOfFirst { it >= bankIdSignature.revisionEof }
-        if (elhubIdx < 0 || bankIdIdx != elhubIdx + 1) {
+        val range = bankIdSignature.byteRange
+        if (originalIdx < 0 || bankIdIdx != originalIdx + 1 || range.size != 4 || range[0] != 0L || range[1] < originalSize) {
             throw PdfValidationException.ElhubSignatureModifiedAfterSigning
-        }
-    }
-
-    private fun verifyNewMatchesOriginalByByteRange(
-        signature: ParsedSignature,
-        originalElhubSignedPdf: ByteArray,
-        newPdf: ByteArray
-    ) {
-        val byteRange = signature.byteRange
-        if (byteRange.size != 4) throw PdfValidationException.OriginalDocumentMismatch
-
-        val digestAlgorithm = signature.pkcs7.digestAlgorithmName
-        val originalDigest = runCatching {
-            digestOverByteRange(originalElhubSignedPdf, byteRange, digestAlgorithm)
-        }.getOrNull()
-        val newDigest = runCatching {
-            digestOverByteRange(newPdf, byteRange, digestAlgorithm)
-        }.getOrNull()
-
-        if (originalDigest == null || newDigest == null || !originalDigest.contentEquals(newDigest)) {
-            throw PdfValidationException.OriginalDocumentMismatch
         }
     }
 
@@ -393,37 +380,6 @@ class ITextPdfSignatureService(
         return true
     }
 
-    private fun digestOverByteRange(
-        pdf: ByteArray,
-        byteRange: List<BigInteger>,
-        digestAlgorithm: String
-    ): ByteArray {
-        val md = messageDigest(digestAlgorithm)
-
-        val firstStart = byteRange[0].toInt()
-        val firstLen = byteRange[1].toInt()
-        val secondStart = byteRange[2].toInt()
-        val secondLen = byteRange[3].toInt()
-
-        require(firstStart >= 0 && firstLen >= 0 && secondStart >= 0 && secondLen >= 0)
-        require(firstStart + firstLen <= pdf.size)
-        require(secondStart + secondLen <= pdf.size)
-
-        md.update(pdf, firstStart, firstLen)
-        md.update(pdf, secondStart, secondLen)
-        return md.digest()
-    }
-
-    private fun messageDigest(algorithm: String): MessageDigest {
-        val normalized = when (algorithm.uppercase()) {
-            "SHA256", SHA_256 -> SHA_256
-            "SHA384", "SHA-384" -> "SHA-384"
-            "SHA512", "SHA-512" -> "SHA-512"
-            else -> algorithm
-        }
-        return MessageDigest.getInstance(normalized)
-    }
-
     private data class ParsedDocument(
         val signatures: List<ParsedSignature>,
         val allRevisionEofs: List<Long>,
@@ -431,13 +387,10 @@ class ITextPdfSignatureService(
     )
 
     private data class ParsedSignature(
-        val fieldName: String,
-        val revision: Int,
         val revisionEof: Long,
-        val isTimestampSignature: Boolean,
         val pkcs7: PdfPKCS7,
         val signingCertificate: X509Certificate?,
         val certificateChain: List<X509Certificate>,
-        val byteRange: List<BigInteger>,
+        val byteRange: LongArray,
     )
 }

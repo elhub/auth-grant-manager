@@ -3,6 +3,8 @@ package no.elhub.auth.v1.acceptance.support
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.http.HttpHeaders
+import io.ktor.server.config.MapApplicationConfig
+import io.ktor.server.config.mergeWith
 import io.ktor.server.config.yaml.YamlConfig
 import io.ktor.server.testing.TestApplication
 
@@ -10,10 +12,8 @@ import io.ktor.server.testing.TestApplication
  * Starts the application exactly as `EngineMain` does in a deployed environment:
  * the real `application.yaml`, with the real `ktor.application.modules` list and real dependency wiring.
  *
- * Only the environment variables differ. They are passed as system properties, which the YAML config
- * resolves the same way as environment variables. Any variable missing from
- * [AcceptanceTestInfrastructure.environmentVariables] fails the startup, so a new integration cannot be
- * added without also giving it a local fake.
+ * Environment variables are passed as system properties. The test signing PKI supplies timestamp
+ * and revocation evidence in memory; the production PDF signing and confirmation paths are unchanged.
  */
 class ProductionApp private constructor(
     private val app: TestApplication,
@@ -40,7 +40,18 @@ class ProductionApp private constructor(
             val previous = variables.keys.associateWith(System::getProperty)
             try {
                 variables.forEach { (name, value) -> System.setProperty(name, value) }
-                val config = checkNotNull(YamlConfig("application.yaml")) { "application.yaml not found on the classpath" }
+                val yaml = checkNotNull(YamlConfig("application.yaml")) { "application.yaml not found on the classpath" }
+                val moduleKey = "ktor.application.modules"
+                val modules = yaml.property(moduleKey).getList().toMutableList()
+                modules.add(
+                    modules.indexOf("no.elhub.auth.v0.features.documents.ModuleKt.module"),
+                    "no.elhub.auth.v0.features.documents.TestElhubBaselineLtKt.stubElhubBaselineLt",
+                )
+                val config = yaml.mergeWith(
+                    MapApplicationConfig().apply {
+                        put(moduleKey, modules)
+                    }
+                )
                 val app = TestApplication { environment { this.config = config } }
                 try {
                     app.start()

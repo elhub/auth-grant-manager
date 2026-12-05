@@ -121,6 +121,7 @@ class AuthorizationDocumentRouteTest :
                     commonModule()
                     stubAuthPersonsTokenProvider()
                     grantsModule()
+                    stubElhubBaselineLt()
                     documentsModule()
                 }
 
@@ -711,6 +712,7 @@ class AuthorizationDocumentRouteTest :
                     commonModule()
                     stubAuthPersonsTokenProvider()
                     grantsModule()
+                    stubElhubBaselineLt()
                     documentsModule()
                 }
 
@@ -802,6 +804,7 @@ class AuthorizationDocumentRouteTest :
                     commonModule()
                     stubAuthPersonsTokenProvider()
                     grantsModule()
+                    stubElhubBaselineLt()
                     documentsModule()
                 }
 

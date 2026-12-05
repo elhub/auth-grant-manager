@@ -19,6 +19,7 @@ import no.elhub.auth.v0.features.documents.TestCertificateFactory
 import no.elhub.auth.v0.features.documents.TestCertificateUtil
 import no.elhub.auth.v0.features.documents.VaultTransitTestContainerExtension
 import no.elhub.auth.v0.features.documents.localVaultConfig
+import no.elhub.auth.v0.features.documents.testElhubBaselineLt
 
 class SignatureServiceTest : FunSpec({
     extensions(VaultTransitTestContainerExtension)
@@ -33,7 +34,7 @@ class SignatureServiceTest : FunSpec({
         )
     )
     val vaultSignatureProvider = HashicorpVaultSignatureProvider(httpTestClient, localVaultConfig)
-    val commonSignatureService = ITextPdfSignatureService(certificateProvider, vaultSignatureProvider)
+    val commonSignatureService = ITextPdfSignatureService(certificateProvider, vaultSignatureProvider, testElhubBaselineLt(certificateProvider))
     val signatureService = V0SignatureServiceAdapter(commonSignatureService, commonSignatureService)
     val unsignedPdf = this::class.java.classLoader.getResourceAsStream("unsigned.pdf")!!.readAllBytes()
     val nationalIdentityNumber = "01827535970"

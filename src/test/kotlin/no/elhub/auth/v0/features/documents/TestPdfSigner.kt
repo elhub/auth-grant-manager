@@ -97,17 +97,15 @@ object TestPdfSigner {
         }
     }
 
-    fun tamperLatestSignature(pdfBytes: ByteArray): ByteArray {
+    fun tamperLatestSignature(pdfBytes: ByteArray, originalSize: Int): ByteArray {
         val signatures = Loader.loadPDF(pdfBytes).use { doc ->
             doc.signatureDictionaries
                 .filter { it.byteRange != null }
                 .sortedBy { it.byteRange[2] }
         }
         require(signatures.isNotEmpty()) { "No signatures found in PDF" }
-        val earliestSignature = signatures.first()
         val latestSignature = signatures.last()
         val byteRange = latestSignature.byteRange ?: error("Signature ByteRange is missing")
-        val earliestByteRange = earliestSignature.byteRange ?: error("Earliest signature ByteRange is missing")
         require(byteRange.size == 4) { "Signature ByteRange must have 4 entries" }
         val start = byteRange[1]
         val end = byteRange[2]
@@ -115,20 +113,16 @@ object TestPdfSigner {
             "Signature contents range is invalid: $start..$end"
         }
         val tampered = pdfBytes.copyOf()
-        val earliestSignedEnd = maxOf(
-            earliestByteRange[1],
-            earliestByteRange[2] + earliestByteRange[3]
-        ).coerceAtMost(tampered.size)
         val firstSegmentEnd = byteRange[1].coerceAtMost(tampered.size)
         val secondSegmentStart = byteRange[2].coerceAtMost(tampered.size)
         val secondSegmentEnd = (byteRange[2] + byteRange[3]).coerceAtMost(tampered.size)
         val tamperIndex = findWhitespaceInRange(
             tampered,
-            earliestSignedEnd,
+            originalSize,
             minOf(firstSegmentEnd, tampered.size)
         ) ?: findWhitespaceInRange(
             tampered,
-            maxOf(earliestSignedEnd, secondSegmentStart),
+            maxOf(originalSize, secondSegmentStart),
             secondSegmentEnd
         ) ?: error("No whitespace found to tamper in latest-only signed ranges")
         tampered[tamperIndex] = if (tampered[tamperIndex] == ' '.code.toByte()) {
