@@ -74,6 +74,9 @@ dependencies {
     testImplementation(libs.test.testcontainers.postgres)
     testImplementation(libs.test.mybatis)
     testImplementation(libs.test.verapdf.validation.model)
+    // EU DSS (https://github.com/esig/dss) used as a reference PAdES implementation in tests
+    testImplementation(platform(libs.test.dss.bom))
+    testImplementation(libs.bundles.test.dss)
 }
 
 application {

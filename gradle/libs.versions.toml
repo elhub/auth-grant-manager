@@ -37,6 +37,7 @@ unleash = "12.3.2"
 verapdf = "1.30.4"
 bouncycastle = "1.87"
 itext = "9.8.1"
+dss = "6.5.1"
 
 [plugins]
 elhub-gradle-plugin = { id = "no.elhub.devxp.kotlin-service", version.ref = "elhub-gradle" }
@@ -109,6 +110,14 @@ bouncycastle-bcprov = { group = "org.bouncycastle", name = "bcprov-jdk18on", ver
 bouncycastle-bcpkix = { group = "org.bouncycastle", name = "bcpkix-jdk18on", version.ref = "bouncycastle" }
 itext-sign = { group = "com.itextpdf", name = "sign", version.ref = "itext" }
 itext-bouncy-castle-adapter = { group = "com.itextpdf", name = "bouncy-castle-adapter", version.ref = "itext" }
+test-dss-bom = { group = "eu.europa.ec.joinup.sd-dss", name = "dss-bom", version.ref = "dss" }
+test-dss-pades-pdfbox = { group = "eu.europa.ec.joinup.sd-dss", name = "dss-pades-pdfbox" }
+test-dss-service = { group = "eu.europa.ec.joinup.sd-dss", name = "dss-service" }
+test-dss-validation = { group = "eu.europa.ec.joinup.sd-dss", name = "dss-validation" }
+test-dss-utils-apache-commons = { group = "eu.europa.ec.joinup.sd-dss", name = "dss-utils-apache-commons" }
+test-dss-crl-parser-x509crl = { group = "eu.europa.ec.joinup.sd-dss", name = "dss-crl-parser-x509crl" }
+test-dss-cms-object = { group = "eu.europa.ec.joinup.sd-dss", name = "dss-cms-object" }
+test-dss-policy-jaxb = { group = "eu.europa.ec.joinup.sd-dss", name = "dss-policy-jaxb" }
 
 # Bundles should be used to group dependencies that are frequently used together.
 [bundles]
@@ -125,3 +134,5 @@ monitoring = ["ktor-server-metrics-micrometer",
   "monitoring-cohort-micrometer"]
 serialization = ["kotlinx-datetime", "kotlinx-serialization-json", "ktor-serialization-kotlinx-json", "serialization-yaml-snakeyaml"]
 pdf-generation = ["templating-mustache", "pdf-openhtmltopdf-pdfbox", "pdf-pdfbox"]
+test-dss = ["test-dss-pades-pdfbox", "test-dss-service", "test-dss-validation", "test-dss-utils-apache-commons",
+  "test-dss-crl-parser-x509crl", "test-dss-cms-object", "test-dss-policy-jaxb"]
