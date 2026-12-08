@@ -27,7 +27,7 @@ class EnergySupplierFrameworkAgreementTemplateTest : FunSpec({
         html shouldContain "100 010 001"
         html.substringAfter("Kunde:</span> Navn AS").substringBefore("Strømleverandør:") shouldContain
             "Organisasjonsnummer:</span> 100 010 001"
-        html shouldContain "Strømavtale:</span> Elvekraft Rammeavtale ABC213"
+        html shouldContain "Avtalereferanse:</span> Elvekraft Rammeavtale ABC213"
         html shouldContain "Strømleverandør"
         html shouldContain "01. Januar 2027"
         html shouldContain "Gyldig fra:</span> 01. Januar 2027"
@@ -35,7 +35,7 @@ class EnergySupplierFrameworkAgreementTemplateTest : FunSpec({
         html shouldContain "Løpende avtale"
         html shouldContain "Reguleringsmyndigheten for energi (RME) har pålagt Elhub å kontrollere"
         html shouldContain "Ved å signere dette dokumentet bekrefter du på vegne av organisasjonen"
-        html shouldContain "organisasjonen har inngått rammeavtalen som det vises til over"
+        html shouldContain "organisasjonen har inngått rammeavtalen med strømleverandøren det vises til over"
         html shouldContain "Bekreftelsen er ikke knyttet til bestemte målepunkter"
         html shouldNotContain "Jon Janson"
         html shouldNotContain "20.10.1990"
@@ -49,7 +49,7 @@ class EnergySupplierFrameworkAgreementTemplateTest : FunSpec({
         html shouldContain "Valid from:</span>"
         html shouldContain "Valid to:</span> Ongoing agreement"
         html shouldContain "Ongoing agreement"
-        html shouldContain "entered into the framework agreement referenced above"
+        html shouldContain "entered into the framework agreement with the electricity supplier referenced above"
     }
 
     test("renders Nynorsk text from the locale bundle") {
@@ -60,8 +60,8 @@ class EnergySupplierFrameworkAgreementTemplateTest : FunSpec({
         html shouldContain "Gyldig frå:</span>"
         html shouldContain "Gyldig til:</span> Løpande avtale"
         html shouldContain "Løpande avtale"
-        html shouldContain "organisasjonen har inngått rammeavtalen som det blir vist til over"
-        html shouldContain "kan nyttast ved fleire innflyttingar"
+        html shouldContain "organisasjonen har inngått rammeavtalen med straumleverandøren det blir vist til over"
+        html shouldContain "kan nyttast utan avgrensing til innflytting på målepunkt"
     }
 })
 

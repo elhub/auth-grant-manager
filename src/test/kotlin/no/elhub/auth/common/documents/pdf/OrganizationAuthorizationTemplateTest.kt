@@ -28,7 +28,7 @@ class OrganizationAuthorizationTemplateTest : FunSpec({
         html shouldContain "Målepunkt-ID: 707057500047917289"
         html shouldContain "Målernummer: 57390234"
         html shouldContain "Avtalereferanse:</span> ABC123"
-        html shouldContain "strømavtalen som det vises til over"
+        html shouldContain "strømavtale med strømleverandøren det vises til over"
         html shouldContain "Ved å signere dette dokumentet bekrefter du på vegne av organisasjonen"
         html shouldContain "For å få gjennomført leverandørskifte må strømavtalen bekreftes innen 4 uker."
     }
@@ -52,7 +52,7 @@ class OrganizationAuthorizationTemplateTest : FunSpec({
         html shouldContain "Målepunkt-ID: 707057500047917289"
         html shouldContain "Strømleverandør:</span> Norgesstrøm"
         html shouldContain "Avtalereferanse:</span> ABC123"
-        html shouldContain "strømavtalen som det vises til over"
+        html shouldContain "strømavtale med strømleverandøren det vises til over"
         html shouldContain "Innflyttingsdato:</span> 1. mai 2026"
         html shouldContain (
             "Reguleringsmyndigheten for energi (RME) har pålagt Elhub å kontrollere at det foreligger " +
@@ -112,7 +112,7 @@ class OrganizationAuthorizationTemplateTest : FunSpec({
         moveIn shouldContain "førespurnaden stadfestast innan 4 veker."
         moveIn shouldContain "straumkunden på Elhub Mi Side."
         moveIn shouldContain "Reguleringsmyndigheita for energi (RME) har pålagd Elhub"
-        moveIn shouldContain "kan ikkje stadfestinga brukast fleire gonger av straumleverandøren."
+        moveIn shouldContain "berre éin gong per målepunkt."
         moveIn shouldContain "Målepunkt-ID: 707057500047917289"
     }
 

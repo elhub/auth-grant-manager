@@ -266,7 +266,7 @@ class MustachePdfGeneratorTest : FunSpec({
         text shouldContain "Navn AS"
         text shouldContain "100 010 001"
         text shouldContain "Elvekraft Framework Agreement ABC213"
-        text shouldContain "Electricity supply agreement: Elvekraft Framework Agreement ABC213"
+        text shouldContain "Agreement reference: Elvekraft Framework Agreement ABC213"
         text shouldContain "01 January 2027"
         text shouldContain "31 December 2029"
         pdfLanguage(pdf) shouldBe "en-US"
