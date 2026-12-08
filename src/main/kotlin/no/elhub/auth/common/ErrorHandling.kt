@@ -6,9 +6,10 @@ import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.install
 import io.ktor.server.plugins.statuspages.StatusPages
+import io.ktor.server.request.httpMethod
+import io.ktor.server.request.path
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
-import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import no.elhub.auth.common.auth.PartyType
 import no.elhub.auth.common.config.NoAcceptableJsonResponse
@@ -49,55 +50,73 @@ private val logger = LoggerFactory.getLogger("ErrorHandling")
 
 class InvalidTraceIdException : Exception()
 
-@OptIn(ExperimentalSerializationApi::class)
 fun Application.configureErrorHandling() {
     install(StatusPages) {
-        exception<NoAcceptableJsonResponse> { call, _ ->
+        exception<NoAcceptableJsonResponse> { call, cause ->
             val (status, body) = toNotAcceptedErrorResponse()
+            call.logRequestFailure(status, cause)
             call.respondError(status, body)
         }
-        exception<InvalidTraceIdException> { call, _ ->
+        exception<InvalidTraceIdException> { call, cause ->
             val (status, body) =
                 buildApiErrorResponse(
                     status = HttpStatusCode.BadRequest,
                     title = "Invalid trace ID",
                     detail = "Elhub-Trace-Id header must be a valid UUID",
                 )
+            call.logRequestFailure(status, cause)
             call.respond(status, body)
+        }
+        exception<RedirectUriValidationError.EdielUnavailable> { call, cause ->
+            logger.error("Failed to validate redirect URI against Ediel", cause.failure)
+            val (status, body) = toInternalServerApiErrorResponse()
+            call.respondError(status, body)
         }
         exception<Errors> { call, cause ->
             val (status, body) = cause.toApiErrorResponse()
+            call.logRequestFailure(status, cause)
             call.respondError(status, body)
         }
         exception<PdfValidationException> { call, cause ->
             val (status, body) = cause.toApiErrorResponse()
+            call.logRequestFailure(status, cause)
             call.respondError(status, body)
         }
         exception<PdfSigningException> { call, cause ->
-            logger.error("Failed to sign PDF", cause)
             val (status, body) = toInternalServerApiErrorResponse()
+            call.logRequestFailure(status, cause)
             call.respondError(status, body)
         }
         exception<PdfGenerationException> { call, cause ->
-            logger.error("Failed to generate PDF", cause)
             val (status, body) = toInternalServerApiErrorResponse()
+            call.logRequestFailure(status, cause)
             call.respondError(status, body)
         }
         exception<InvalidDocumentScopes> { call, cause ->
-            logger.error("Invalid authorization document scopes", cause)
             val (status, body) = toInternalServerApiErrorResponse()
+            call.logRequestFailure(status, cause)
             call.respondError(status, body)
         }
         exception<PdpAuthorizationException> { call, cause ->
-            logger.error("PDP authorization check failed", cause)
             val (status, body) = toInternalServerApiErrorResponse()
+            call.logRequestFailure(status, cause)
             call.respondError(status, body)
         }
         exception<Throwable> { call, cause ->
-            logger.error("Unhandled exception", cause)
             val (status, body) = toInternalServerApiErrorResponse()
+            call.logRequestFailure(status, cause)
             call.respondError(status, body)
         }
+    }
+}
+
+private fun ApplicationCall.logRequestFailure(status: HttpStatusCode, cause: Throwable) {
+    val message = "event=http_request_failed status=${status.value} method=${request.httpMethod.value} " +
+        "uri=${request.path()} exception=${cause.javaClass.simpleName}"
+    if (status.value >= 500) {
+        logger.error(message, cause)
+    } else {
+        logger.info(message)
     }
 }
 
@@ -228,11 +247,6 @@ private fun Errors.toApiErrorResponse() =
         is RedirectUriValidationError.NotRegisteredInEdiel -> toValidationApiErrorResponse(detail)
 
         is RedirectUriValidationError.DoesNotMatchEdiel -> toValidationApiErrorResponse(detail)
-
-        is RedirectUriValidationError.EdielUnavailable -> {
-            logger.error("Failed to validate redirect URI against Ediel", failure)
-            toInternalServerApiErrorResponse()
-        }
 
         is RepositoryReadError.NotFoundError -> {
             toNotFoundApiErrorResponse()
@@ -517,41 +531,26 @@ private fun Errors.toApiErrorResponse() =
             toValidationApiErrorResponse(detail)
         }
 
-        is DocumentPreparationError.MeteringPointsServiceFailure -> {
-            logger.error("Failed to fetch requested metering points: {}", clientError)
-            toInternalServerApiErrorResponse()
-        }
+        is DocumentPreparationError.MeteringPointsServiceFailure -> toInternalServerApiErrorResponse()
 
         is DocumentPreparationError.RequestedPrincipalLookupFailure -> {
             when (clientError) {
                 ClientError.NotFound -> toValidationApiErrorResponse("The requested principal could not be found")
-
-                else -> {
-                    logger.error("Failed to resolve Elhub internal organisation ID: {}", clientError)
-                    toInternalServerApiErrorResponse()
-                }
+                else -> toInternalServerApiErrorResponse()
             }
         }
 
         is DocumentPreparationError.RequestedByLookupFailure -> {
             when (clientError) {
                 ClientError.NotFound -> toValidationApiErrorResponse("The requested by could not be found")
-
-                else -> {
-                    logger.error("Failed to resolve requested by data: {}", clientError)
-                    toInternalServerApiErrorResponse()
-                }
+                else -> toInternalServerApiErrorResponse()
             }
         }
 
         is DocumentPreparationError.RequestedPrincipalNameLookupFailure -> {
             when (clientError) {
                 ClientError.NotFound -> toValidationApiErrorResponse("The requested principal could not be found")
-
-                else -> {
-                    logger.error("Failed to resolve requested principal data: {}", clientError)
-                    toInternalServerApiErrorResponse()
-                }
+                else -> toInternalServerApiErrorResponse()
             }
         }
 
@@ -564,41 +563,26 @@ private fun Errors.toApiErrorResponse() =
             toValidationApiErrorResponse(detail)
         }
 
-        is RequestPreparationError.MeteringPointsServiceFailure -> {
-            logger.error("Failed to fetch requested metering points: {}", clientError)
-            toInternalServerApiErrorResponse()
-        }
+        is RequestPreparationError.MeteringPointsServiceFailure -> toInternalServerApiErrorResponse()
 
         is RequestPreparationError.RequestedPrincipalLookupFailure -> {
             when (clientError) {
                 ClientError.NotFound -> toValidationApiErrorResponse("The requested principal could not be found")
-
-                else -> {
-                    logger.error("Failed to resolve Elhub internal organisation ID: {}", clientError)
-                    toInternalServerApiErrorResponse()
-                }
+                else -> toInternalServerApiErrorResponse()
             }
         }
 
         is RequestPreparationError.RequestedByLookupFailure -> {
             when (clientError) {
                 ClientError.NotFound -> toValidationApiErrorResponse("The requested by could not be found")
-
-                else -> {
-                    logger.error("Failed to resolve requested by data: {}", clientError)
-                    toInternalServerApiErrorResponse()
-                }
+                else -> toInternalServerApiErrorResponse()
             }
         }
 
         is RequestPreparationError.RequestedPrincipalNameLookupFailure -> {
             when (clientError) {
                 ClientError.NotFound -> toValidationApiErrorResponse("The requested principal could not be found")
-
-                else -> {
-                    logger.error("Failed to resolve requested principal data: {}", clientError)
-                    toInternalServerApiErrorResponse()
-                }
+                else -> toInternalServerApiErrorResponse()
             }
         }
 
