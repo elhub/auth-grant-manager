@@ -77,6 +77,32 @@ class ErrorHandlingTest : FunSpec({
         event.throwableProxy shouldBe null
     }
 
+    test("logs an Ediel outage as a structured request failure") {
+        val path = "/access/v1/ediel-outage"
+        val cause = RedirectUriValidationError.EdielUnavailable()
+        val logger = LoggerFactory.getLogger("ErrorHandling") as Logger
+        val appender = ListAppender<ILoggingEvent>()
+        appender.start()
+        logger.addAppender(appender)
+        try {
+            testApplication {
+                application {
+                    configureErrorHandling()
+                    routing { get(path) { throw cause } }
+                }
+
+                client.get(path).status shouldBe HttpStatusCode.InternalServerError
+            }
+        } finally {
+            logger.detachAppender(appender)
+            appender.stop()
+        }
+
+        val event = appender.list.single { it.formattedMessage.contains("uri=$path ") }
+        event.level shouldBe Level.ERROR
+        event.formattedMessage shouldBe "event=http_request_failed status=500 method=GET uri=$path exception=EdielUnavailable"
+    }
+
     data class ErrorCase(
         val cause: Throwable,
         val status: HttpStatusCode,
@@ -314,7 +340,7 @@ class ErrorHandlingTest : FunSpec({
         RepositoryWriteError.UnexpectedError("secret database write error"),
         InvalidDocumentScopes("secret stored document scope error"),
         PdpAuthorizationException("secret PDP authorization error"),
-        RedirectUriValidationError.EdielUnavailable(IllegalStateException("Ediel integration failure")),
+        RedirectUriValidationError.EdielUnavailable(),
         DocumentPreparationError.MeteringPointsServiceFailure(ClientError.NotFound),
         DocumentPreparationError.RequestedPrincipalLookupFailure(ClientError.ServerError),
         DocumentPreparationError.RequestedByLookupFailure(ClientError.ServerError),

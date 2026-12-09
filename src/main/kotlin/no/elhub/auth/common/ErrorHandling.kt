@@ -67,11 +67,6 @@ fun Application.configureErrorHandling() {
             call.logRequestFailure(status, cause)
             call.respond(status, body)
         }
-        exception<RedirectUriValidationError.EdielUnavailable> { call, cause ->
-            logger.error("Failed to validate redirect URI against Ediel", cause.failure)
-            val (status, body) = toInternalServerApiErrorResponse()
-            call.respondError(status, body)
-        }
         exception<Errors> { call, cause ->
             val (status, body) = cause.toApiErrorResponse()
             call.logRequestFailure(status, cause)
@@ -247,6 +242,8 @@ private fun Errors.toApiErrorResponse() =
         is RedirectUriValidationError.NotRegisteredInEdiel -> toValidationApiErrorResponse(detail)
 
         is RedirectUriValidationError.DoesNotMatchEdiel -> toValidationApiErrorResponse(detail)
+
+        is RedirectUriValidationError.EdielUnavailable -> toInternalServerApiErrorResponse()
 
         is RepositoryReadError.NotFoundError -> {
             toNotFoundApiErrorResponse()
