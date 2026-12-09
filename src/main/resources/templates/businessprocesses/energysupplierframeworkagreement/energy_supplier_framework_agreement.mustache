@@ -66,14 +66,19 @@
 <div class="meta">
     <p class="meta-row"><span class="meta-label">{{#i18n}}labels.customer{{/i18n}}:</span> {{organizationName}}</p>
     <p class="meta-row"><span class="meta-label">{{#i18n}}labels.organization_number{{/i18n}}:</span> {{organizationNumber}}</p>
-    <p class="meta-row"><span class="meta-label">{{#i18n}}labels.supplier{{/i18n}}:</span> {{balanceSupplierName}}</p>
+    <p class="meta-row"><span class="meta-label">{{#i18n}}labels.organization_supplier{{/i18n}}:</span> {{balanceSupplierName}}</p>
     <p class="meta-row"><span class="meta-label">{{#i18n}}labels.agreement_reference{{/i18n}}:</span> {{contractReference}}</p>
-    <p class="meta-row"><span class="meta-label">{{#i18n}}labels.start_date{{/i18n}}:</span> {{startDate}}</p>
+    {{#startDate}}
+        <p class="meta-row"><span class="meta-label">{{#i18n}}labels.start_date{{/i18n}}:</span> {{startDate}} {{#i18n}}energy_supplier_framework_agreement.or_signing_if_later{{/i18n}}</p>
+    {{/startDate}}
+    {{^startDate}}
+        <p class="meta-row"><span class="meta-label">{{#i18n}}labels.start_date{{/i18n}}:</span> {{#i18n}}energy_supplier_framework_agreement.from_signing{{/i18n}}</p>
+    {{/startDate}}
     {{#endDate}}
         <p class="meta-row"><span class="meta-label">{{#i18n}}labels.end_date{{/i18n}}:</span> {{endDate}}</p>
     {{/endDate}}
     {{^endDate}}
-        <p class="meta-row"><span class="meta-label">{{#i18n}}labels.end_date{{/i18n}}:</span> {{#i18n}}energy_supplier_framework_agreement.ongoing_agreement{{/i18n}}</p>
+        <p class="meta-row"><span class="meta-label">{{#i18n}}labels.end_date{{/i18n}}:</span> {{#i18n}}energy_supplier_framework_agreement.until_terminated{{/i18n}}</p>
     {{/endDate}}
 </div>
 

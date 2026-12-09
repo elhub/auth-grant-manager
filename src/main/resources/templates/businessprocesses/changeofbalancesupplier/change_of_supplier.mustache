@@ -84,21 +84,23 @@ li {
     <p class="meta-row"><span class="meta-label">{{#i18n}}labels.customer{{/i18n}}:</span> {{customerName}}</p>
     {{#organizationNumber}}
         <p class="meta-row"><span class="meta-label">{{#i18n}}labels.organization_number{{/i18n}}:</span> {{organizationNumber}}</p>
-    {{/organizationNumber}}
-    <p class="meta-row"><span class="meta-label">{{#i18n}}labels.supplier{{/i18n}}:</span> {{balanceSupplierName}}</p>
-    {{#organizationNumber}}
+        <p class="meta-row"><span class="meta-label">{{#i18n}}labels.organization_supplier{{/i18n}}:</span> {{balanceSupplierName}}</p>
         {{#agreementReference}}
             <p class="meta-row"><span class="meta-label">{{#i18n}}labels.agreement_reference{{/i18n}}:</span> {{agreementReference}}</p>
         {{/agreementReference}}
     {{/organizationNumber}}
     {{^organizationNumber}}
+        <p class="meta-row"><span class="meta-label">{{#i18n}}labels.supplier{{/i18n}}:</span> {{balanceSupplierName}}</p>
         {{#balanceSupplierContractName}}
             <p class="meta-row"><span class="meta-label">{{#i18n}}labels.contract{{/i18n}}:</span> {{balanceSupplierContractName}}</p>
         {{/balanceSupplierContractName}}
     {{/organizationNumber}}
 </div>
 
-<p>{{#i18n}}change_of_supplier.intro_1{{/i18n}}</p>
+<p>
+    {{#organizationNumber}}{{#i18n}}change_of_supplier.organization_intro_1{{/i18n}}{{/organizationNumber}}
+    {{^organizationNumber}}{{#i18n}}change_of_supplier.intro_1{{/i18n}}{{/organizationNumber}}
+</p>
 
 <p>
     {{#organizationNumber}}

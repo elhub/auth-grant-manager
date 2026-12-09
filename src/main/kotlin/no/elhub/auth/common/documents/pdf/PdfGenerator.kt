@@ -229,7 +229,7 @@ class MustachePdfGenerator(
             i18nTemplateFunction(content.language, MustacheConstants.I18N_ENERGY_SUPPLIER_FRAMEWORK_AGREEMENT)
         val datePattern = if (content.language == PdfLanguage.EN) "dd MMMM yyyy" else "dd. MMMM yyyy"
         val dateFormatter = DateTimeFormatter.ofPattern(datePattern, Locale.forLanguageTag(content.language.toPdfLanguage()))
-        val startDate = content.startDate.toJavaLocalDate().format(dateFormatter)
+        val startDate = content.startDate?.toJavaLocalDate()?.format(dateFormatter)
         val endDate = content.endDate?.toJavaLocalDate()?.format(dateFormatter)
 
         val data =
@@ -238,16 +238,15 @@ class MustachePdfGenerator(
                 MustacheConstants.VARIABLE_KEY_ORGANIZATION_NUMBER to content.organizationNumber,
                 MustacheConstants.VARIABLE_KEY_BALANCE_SUPPLIER_NAME to content.balanceSupplierName,
                 MustacheConstants.VARIABLE_KEY_CONTRACT_REFERENCE to content.agreementReference,
-                MustacheConstants.VARIABLE_KEY_START_DATE to startDate,
                 MustacheConstants.VARIABLE_KEY_HTML_LANG to content.language.code,
                 MustacheConstants.VARIABLE_KEY_I18N to i18n,
             )
         val templateData =
-            if (endDate == null) {
-                data
-            } else {
-                data + (MustacheConstants.VARIABLE_KEY_END_DATE to endDate)
-            }
+            data +
+                listOfNotNull(
+                    startDate?.let { MustacheConstants.VARIABLE_KEY_START_DATE to it },
+                    endDate?.let { MustacheConstants.VARIABLE_KEY_END_DATE to it },
+                )
 
         return StringWriter().apply {
             mustacheFactory

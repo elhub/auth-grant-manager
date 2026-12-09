@@ -87,6 +87,10 @@ class OrganizationAuthorizationTemplateTest : FunSpec({
         moveIn shouldContain "Agreement reference:</span> ABC123"
         moveIn shouldContain "request must be confirmed within four weeks."
         moveIn shouldContain "electricity customer on Elhub My Page."
+        changeOfSupplier shouldContain "Energy supplier:</span>"
+        moveIn shouldContain "Energy supplier:</span>"
+        changeOfSupplier shouldContain "change of energy supplier (supplier change)"
+        moveIn shouldContain "change of energy supplier (supplier change)"
     }
 
     test("renders organization confirmations in Nynorsk") {

@@ -10,8 +10,6 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import no.elhub.auth.common.documents.pdf.AuthorizationDocumentPdfContent
@@ -111,17 +109,14 @@ class EnergySupplierFrameworkAgreementDocumentHandlerTest : FunSpec({
         error.clientError shouldBe ClientError.NotFound
     }
 
-    test("uses today's Oslo date and preserves a missing agreement reference, with an open end") {
-        val timeZone = TimeZone.of("Europe/Oslo")
-        val before = Clock.System.now().toLocalDateTime(timeZone).date
+    test("leaves the start and end open and preserves a missing agreement reference when no dates are requested") {
         val details = handler.prepare(
             DocumentSpecification.EnergySupplierFrameworkAgreement(null, null),
             context.copy(externalReference = null),
         )
-        val after = Clock.System.now().toLocalDateTime(timeZone).date
 
         val content = details.pdfContent.shouldBeInstanceOf<AuthorizationDocumentPdfContent.EnergySupplierFrameworkAgreement>()
-        (content.startDate in setOf(before, after)) shouldBe true
+        content.startDate shouldBe null
         content.endDate shouldBe null
         content.agreementReference shouldBe null
     }

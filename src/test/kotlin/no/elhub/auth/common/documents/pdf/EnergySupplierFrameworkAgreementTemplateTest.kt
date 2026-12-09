@@ -30,9 +30,8 @@ class EnergySupplierFrameworkAgreementTemplateTest : FunSpec({
         html shouldContain "Avtalereferanse:</span> Elvekraft Rammeavtale ABC213"
         html shouldContain "Strømleverandør"
         html shouldContain "01. Januar 2027"
-        html shouldContain "Gyldig fra:</span> 01. Januar 2027"
-        html shouldContain "Gyldig til:</span> Løpende avtale"
-        html shouldContain "Løpende avtale"
+        html shouldContain "Gyldig fra:</span> 01. Januar 2027 (endres til signeringsdato ved senere signatur)"
+        html shouldContain "Gyldig til:</span> Til den avsluttes"
         html shouldContain "Reguleringsmyndigheten for energi (RME) har pålagt Elhub å kontrollere"
         html shouldContain "Ved å signere dette dokumentet bekrefter du på vegne av organisasjonen"
         html shouldContain "organisasjonen har inngått rammeavtalen med strømleverandøren det vises til over"
@@ -41,15 +40,21 @@ class EnergySupplierFrameworkAgreementTemplateTest : FunSpec({
         html shouldNotContain "20.10.1990"
     }
 
+    test("renders signing as the start when the start date is absent") {
+        val html = renderEnergySupplierFrameworkAgreement(exampleData - "startDate")
+
+        html shouldContain "Gyldig fra:</span> Ved signering"
+        html shouldNotContain "endres til signeringsdato"
+    }
+
     test("renders English text from the locale bundle") {
         val html = renderEnergySupplierFrameworkAgreement(exampleData, "en")
 
         html shouldContain "Framework Agreement Confirmation"
         html shouldContain "Organization number"
         html shouldContain "Valid from:</span>"
-        html shouldContain "Valid to:</span> Ongoing agreement"
-        html shouldContain "Ongoing agreement"
-        html shouldContain "entered into the framework agreement with the electricity supplier referenced above"
+        html shouldContain "Valid to:</span> Until terminated"
+        html shouldContain "entered into the framework agreement with the energy supplier referenced above"
     }
 
     test("renders Nynorsk text from the locale bundle") {
@@ -58,8 +63,7 @@ class EnergySupplierFrameworkAgreementTemplateTest : FunSpec({
         html shouldContain "Avtalestadfesting - Rammeavtale"
         html shouldContain "Organisasjonsnummer"
         html shouldContain "Gyldig frå:</span>"
-        html shouldContain "Gyldig til:</span> Løpande avtale"
-        html shouldContain "Løpande avtale"
+        html shouldContain "Gyldig til:</span> Til han blir avslutta"
         html shouldContain "organisasjonen har inngått rammeavtalen med straumleverandøren det blir vist til over"
         html shouldContain "kan nyttast utan avgrensing til innflytting på målepunkt"
     }
