@@ -45,6 +45,7 @@ class MustachePdfGeneratorTest : FunSpec({
         pdfText(pdf) shouldContain "you confirm that you have accepted"
         pdfText(pdf) shouldContain "agreement referenced above."
         pdfText(pdf) shouldContain "Electricity supply agreement: Selena Chandler"
+        pdfText(pdf) shouldContain "Electricity supplier: Jami Wade"
         pdfText(pdf) shouldNotContain "on behalf of the organization"
         pdfLanguage(pdf) shouldBe "en-US"
         pdfAuthor(pdf) shouldBe "Elhub AS"
@@ -266,7 +267,8 @@ class MustachePdfGeneratorTest : FunSpec({
         text shouldContain "Navn AS"
         text shouldContain "100 010 001"
         text shouldContain "Elvekraft Framework Agreement ABC213"
-        text shouldContain "Electricity supply agreement: Elvekraft Framework Agreement ABC213"
+        text shouldContain "Agreement reference: Elvekraft Framework Agreement ABC213"
+        text shouldContain "Energy supplier: "
         text shouldContain "01 January 2027"
         text shouldContain "31 December 2029"
         pdfLanguage(pdf) shouldBe "en-US"
@@ -287,8 +289,26 @@ class MustachePdfGeneratorTest : FunSpec({
 
         val text = pdfText(pdf)
         text shouldContain "01. januar 2027"
-        text shouldContain "Løpende avtale"
+        text shouldContain "Gyldig til: Til den avsluttes"
         pdfLanguage(pdf) shouldBe "nb-NO"
+    }
+
+    test("shows signing as start and termination as end when framework agreement dates are absent") {
+        val pdf = generator(useTestPdfNotice = false).generate(
+            AuthorizationDocumentPdfContent.EnergySupplierFrameworkAgreement(
+                language = PdfLanguage.NB,
+                organizationName = "Navn AS",
+                organizationNumber = "100 010 001",
+                balanceSupplierName = "Elvekraft",
+                agreementReference = "Elvekraft Rammeavtale ABC213",
+                startDate = null,
+                endDate = null,
+            )
+        )
+
+        val text = pdfText(pdf)
+        text shouldContain "Gyldig fra: Ved signering"
+        text shouldContain "Gyldig til: Til den avsluttes"
     }
 
     test("formats framework agreement dates using the Nynorsk locale") {

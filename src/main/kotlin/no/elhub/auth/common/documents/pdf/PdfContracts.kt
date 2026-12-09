@@ -82,7 +82,7 @@ sealed interface AuthorizationDocumentPdfContent {
         val organizationNumber: String,
         val balanceSupplierName: String,
         val agreementReference: String?,
-        val startDate: LocalDate,
+        val startDate: LocalDate?,
         val endDate: LocalDate?,
     ) : AuthorizationDocumentPdfContent
 }

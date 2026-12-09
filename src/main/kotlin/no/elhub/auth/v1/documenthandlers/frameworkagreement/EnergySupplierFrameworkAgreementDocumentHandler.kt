@@ -48,7 +48,7 @@ class EnergySupplierFrameworkAgreementDocumentHandler(private val organisationsS
                 organizationNumber = context.requestedPrincipal.id,
                 balanceSupplierName = energySupplierName,
                 agreementReference = context.externalReference,
-                startDate = (specification.requestedGrantValidFrom ?: now).toOsloDate(),
+                startDate = specification.requestedGrantValidFrom?.toOsloDate(),
                 endDate = specification.requestedGrantValidTo?.toOsloDate(),
             ),
             validTo = now + DOCUMENT_VALID_DAYS.days,
