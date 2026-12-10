@@ -170,7 +170,7 @@ class OrganizationAuthorizationTemplateTest : FunSpec({
             )
 
         english shouldContain "with the energy supplier referenced above"
-        nynorsk shouldContain "med straumleverandøren det blir vist til ovanfor"
+        nynorsk shouldContain "med straumleverandøren det blir vist til over,"
     }
 })
 
