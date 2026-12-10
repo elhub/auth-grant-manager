@@ -6,10 +6,13 @@ import no.elhub.auth.common.integrations.ediel.EdielRedirectClient
 import no.elhub.auth.common.integrations.ediel.EdielRedirectRequestException
 import no.elhub.auth.common.integrations.ediel.redirectUriMatchesEdielDomain
 import no.elhub.auth.v1.Errors
+import org.slf4j.LoggerFactory
 
 class RedirectUriValidator(
     private val edielRedirectClient: EdielRedirectClient,
 ) {
+    private val logger = LoggerFactory.getLogger(RedirectUriValidator::class.java)
+
     suspend fun validate(redirectUri: String?, requestedBy: AuthorizationParty) {
         if (redirectUri == null) return
 
@@ -18,7 +21,8 @@ class RedirectUriValidator(
         } catch (_: EdielPartyRedirectNotFoundException) {
             throw RedirectUriValidationError.NotRegisteredInEdiel()
         } catch (cause: EdielRedirectRequestException) {
-            throw RedirectUriValidationError.EdielUnavailable(cause)
+            logger.error("Failed to validate redirect URI against Ediel", cause)
+            throw RedirectUriValidationError.EdielUnavailable()
         }
 
         if (edielRedirectUri.isNullOrBlank()) {
@@ -40,7 +44,7 @@ sealed class RedirectUriValidationError(override val detail: String) : Errors(de
         "Redirect URI does not match the URI registered in Ediel",
     )
 
-    class EdielUnavailable(val failure: Throwable) : RedirectUriValidationError(
+    class EdielUnavailable : RedirectUriValidationError(
         "Ediel redirect URI validation is unavailable",
     )
 }

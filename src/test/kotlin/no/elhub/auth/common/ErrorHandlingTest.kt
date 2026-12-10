@@ -1,15 +1,24 @@
 package no.elhub.auth.common
 
+import ch.qos.logback.classic.Level
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.post
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.routing.get
+import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
+import no.elhub.auth.common.config.configureLogging
+import no.elhub.auth.common.config.configureRequestTracing
 import no.elhub.auth.common.config.jsonApiContentType
 import no.elhub.auth.common.documents.pdf.PdfGenerationException
 import no.elhub.auth.common.documents.pdf.PdfSigningException
@@ -21,13 +30,79 @@ import no.elhub.auth.v1.features.documents.ConfirmDocumentError
 import no.elhub.auth.v1.features.documents.InvalidDocumentScopes
 import no.elhub.auth.v1.features.documents.creation.DocumentPreparationError
 import no.elhub.auth.v1.features.grants.UpdateGrantError
+import no.elhub.auth.v1.features.requests.creation.RedirectUriValidationError
 import no.elhub.auth.v1.features.requests.creation.RequestPreparationError
 import no.elhub.auth.v1.integrations.pdp.PdpAuthorizationException
 import no.elhub.auth.v1.repositories.RepositoryReadError
 import no.elhub.auth.v1.repositories.RepositoryWriteError
 import no.elhub.devxp.jsonapi.response.JsonApiErrorCollection
+import org.slf4j.LoggerFactory
+import java.util.UUID
 
 class ErrorHandlingTest : FunSpec({
+    test("logs a document lookup rejection with its exception type and trace ID but no stack trace") {
+        val traceId = UUID.randomUUID().toString()
+        val path = "/access/v1/authorization-documents"
+        val cause = DocumentPreparationError.RequestedPrincipalNameLookupFailure(ClientError.NotFound)
+        val logger = LoggerFactory.getLogger("ErrorHandling") as Logger
+        val appender = object : ListAppender<ILoggingEvent>() {
+            override fun append(event: ILoggingEvent) {
+                event.prepareForDeferredProcessing()
+                super.append(event)
+            }
+        }
+        appender.start()
+        logger.addAppender(appender)
+        try {
+            testApplication {
+                application {
+                    configureRequestTracing()
+                    configureLogging()
+                    configureErrorHandling()
+                    routing { post(path) { throw cause } }
+                }
+
+                val response = client.post(path) { header(V1_ELHUB_TRACE_ID_HEADER, traceId) }
+                response.status shouldBe HttpStatusCode.UnprocessableEntity
+            }
+        } finally {
+            logger.detachAppender(appender)
+            appender.stop()
+        }
+
+        val event = appender.list.single { it.mdcPropertyMap[TRACE_ID_MDC_KEY] == traceId }
+        event.level shouldBe Level.INFO
+        event.formattedMessage shouldBe
+            "event=http_request_failed status=422 method=POST uri=$path exception=RequestedPrincipalNameLookupFailure"
+        event.throwableProxy shouldBe null
+    }
+
+    test("logs an Ediel outage as a structured request failure") {
+        val path = "/access/v1/ediel-outage"
+        val cause = RedirectUriValidationError.EdielUnavailable()
+        val logger = LoggerFactory.getLogger("ErrorHandling") as Logger
+        val appender = ListAppender<ILoggingEvent>()
+        appender.start()
+        logger.addAppender(appender)
+        try {
+            testApplication {
+                application {
+                    configureErrorHandling()
+                    routing { get(path) { throw cause } }
+                }
+
+                client.get(path).status shouldBe HttpStatusCode.InternalServerError
+            }
+        } finally {
+            logger.detachAppender(appender)
+            appender.stop()
+        }
+
+        val event = appender.list.single { it.formattedMessage.contains("uri=$path ") }
+        event.level shouldBe Level.ERROR
+        event.formattedMessage shouldBe "event=http_request_failed status=500 method=GET uri=$path exception=EdielUnavailable"
+    }
+
     data class ErrorCase(
         val cause: Throwable,
         val status: HttpStatusCode,
@@ -265,6 +340,7 @@ class ErrorHandlingTest : FunSpec({
         RepositoryWriteError.UnexpectedError("secret database write error"),
         InvalidDocumentScopes("secret stored document scope error"),
         PdpAuthorizationException("secret PDP authorization error"),
+        RedirectUriValidationError.EdielUnavailable(),
         DocumentPreparationError.MeteringPointsServiceFailure(ClientError.NotFound),
         DocumentPreparationError.RequestedPrincipalLookupFailure(ClientError.ServerError),
         DocumentPreparationError.RequestedByLookupFailure(ClientError.ServerError),
