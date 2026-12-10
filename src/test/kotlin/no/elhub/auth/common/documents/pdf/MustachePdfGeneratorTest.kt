@@ -171,7 +171,7 @@ class MustachePdfGeneratorTest : FunSpec({
             text shouldContain address
             text shouldContain meteringPointId
             text shouldContain meterNumber
-            (text.indexOf("Elhub sin hjemmeside.") < text.indexOf(heading)) shouldBe true
+            (text.indexOf("Elhubs hjemmeside.") < text.indexOf(heading)) shouldBe true
             (text.indexOf(heading) < text.indexOf(address)) shouldBe true
             (text.indexOf(address) < text.indexOf(meteringPointId)) shouldBe true
             (text.indexOf(meteringPointId) < text.indexOf(meterNumber)) shouldBe true
@@ -211,7 +211,7 @@ class MustachePdfGeneratorTest : FunSpec({
         text shouldContain "må forespørselen bekreftes innen"
         text.replace(Regex("\\s+"), " ") shouldContain "4 uker."
         text shouldContain "Dette dokumentet vil være tilgjengelig for strømkunden på Elhub Min Side."
-        text shouldContain "finner du på Elhub sin hjemmeside."
+        text shouldContain "strømavtaler finnes på Elhubs hjemmeside."
         pdfLanguage(pdf) shouldBe "nb-NO"
     }
 

@@ -62,7 +62,7 @@ class OrganizationAuthorizationTemplateTest : FunSpec({
         html shouldContain "må forespørselen bekreftes innen 4 uker."
         html shouldContain "Om strømavtalen ikke bekreftes gjennomføres ikke innflytting og leverandørskiftet."
         html shouldContain "Dette dokumentet vil være tilgjengelig for strømkunden på Elhub Min Side."
-        html shouldContain "finner du på Elhub sin hjemmeside."
+        html shouldContain "strømavtaler finnes på Elhubs hjemmeside."
     }
 
     test("renders organization confirmations in English") {
