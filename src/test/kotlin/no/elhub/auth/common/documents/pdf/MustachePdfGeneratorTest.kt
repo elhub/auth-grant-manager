@@ -228,8 +228,7 @@ class MustachePdfGeneratorTest : FunSpec({
         listOf(changeOfSupplierPdf, moveInPdf).forEach { pdf ->
             val text = pdfText(pdf)
             text shouldNotContain "Avtalereferanse:"
-            text shouldNotContain "som det vises til over"
-            text shouldContain "har inngått en strømavtale"
+            text.replace(Regex("\\s+"), " ") shouldContain "har inngått strømavtale med strømleverandøren det vises til over"
         }
     }
 

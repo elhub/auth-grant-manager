@@ -63,9 +63,9 @@ class EnergySupplierFrameworkAgreementTemplateTest : FunSpec({
         html shouldContain "Avtalestadfesting - Rammeavtale"
         html shouldContain "Organisasjonsnummer"
         html shouldContain "Gyldig frå:</span>"
-        html shouldContain "Gyldig til:</span> Til han blir avslutta"
+        html shouldContain "Gyldig til:</span> Til avtalen blir avslutta"
         html shouldContain "organisasjonen har inngått rammeavtalen med straumleverandøren det blir vist til over"
-        html shouldContain "kan nyttast utan avgrensing til innflytting på målepunkt"
+        html shouldContain "kan nyttast uavgrensa til innflytting på målepunkt"
     }
 })
 
