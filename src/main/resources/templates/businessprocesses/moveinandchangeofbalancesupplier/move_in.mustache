@@ -110,8 +110,7 @@ li {
 
 <p>
     {{#organizationNumber}}
-        {{#agreementReference}}{{#i18n}}common.organization_signing_confirmation{{/i18n}}{{/agreementReference}}
-        {{^agreementReference}}{{#i18n}}common.organization_signing_confirmation_without_reference{{/i18n}}{{/agreementReference}}
+        {{#i18n}}common.organization_signing_confirmation{{/i18n}}
     {{/organizationNumber}}
     {{^organizationNumber}}{{#i18n}}common.intro_signing_confirmation{{/i18n}}{{/organizationNumber}}
 </p>

@@ -151,10 +151,8 @@ class OrganizationAuthorizationTemplateTest : FunSpec({
 
         changeOfSupplier shouldNotContain "Strømavtale:"
         moveIn shouldNotContain "Strømavtale:"
-        changeOfSupplier shouldContain "har inngått en strømavtale"
-        moveIn shouldContain "har inngått en strømavtale"
-        changeOfSupplier shouldNotContain "som det vises til over"
-        moveIn shouldNotContain "som det vises til over"
+        changeOfSupplier shouldContain "har inngått strømavtale med strømleverandøren det vises til over"
+        moveIn shouldContain "har inngått strømavtale med strømleverandøren det vises til over"
 
         val english =
             renderOrganizationTemplate(
@@ -171,8 +169,8 @@ class OrganizationAuthorizationTemplateTest : FunSpec({
                 data = dataWithoutAgreementReference,
             )
 
-        english shouldContain "has entered into an electricity supply agreement"
-        nynorsk shouldContain "har inngått ein straumavtale"
+        english shouldContain "with the energy supplier referenced above"
+        nynorsk shouldContain "med straumleverandøren det blir vist til ovanfor"
     }
 })
 
