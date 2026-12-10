@@ -60,7 +60,7 @@ class OrganizationAuthorizationTemplateTest : FunSpec({
             )
         html shouldContain "Ved å signere dette dokumentet bekrefter du på vegne av organisasjonen"
         html shouldContain "må forespørselen bekreftes innen 4 uker."
-        html shouldContain "Om strømavtalen ikke bekreftes gjennomføres ikke innflytting og leverandørskiftet."
+        html shouldContain "Om strømavtalen ikke bekreftes, gjennomføres ikke innflyttingen og leverandørskiftet."
         html shouldContain "Dette dokumentet vil være tilgjengelig for strømkunden på Elhub Min Side."
         html shouldContain "strømavtaler finnes på Elhubs hjemmeside."
     }
@@ -115,7 +115,7 @@ class OrganizationAuthorizationTemplateTest : FunSpec({
         moveIn shouldContain "Avtalereferanse:</span> ABC123"
         moveIn shouldContain "førespurnaden stadfestast innan 4 veker."
         moveIn shouldContain "straumkunden på Elhub Mi Side."
-        moveIn shouldContain "Reguleringsmyndigheita for energi (RME) har pålagd Elhub"
+        moveIn shouldContain "Reguleringsmyndigheita for energi (RME) har pålagt Elhub"
         moveIn shouldContain "berre éin gong per målepunkt."
         moveIn shouldContain "Målepunkt-ID: 707057500047917289"
     }
@@ -170,7 +170,7 @@ class OrganizationAuthorizationTemplateTest : FunSpec({
             )
 
         english shouldContain "with the energy supplier referenced above"
-        nynorsk shouldContain "med straumleverandøren det blir vist til over,"
+        nynorsk shouldContain "med straumleverandøren det blir vist til ovanfor,"
     }
 })
 
