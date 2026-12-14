@@ -1,0 +1,39 @@
+---
+version: 1
+component:
+  name: auth-grant-manager
+  type: service
+  lifecycle: production
+  tier: tier_1
+  owner: team-devxp
+  system: identity_access_management
+  language: Kotlin
+  description: |-
+    The Auth Grant Manager, the service behind Access API, manages and tracks user authorizations across Elhub applications, services and data processing activities.
+  aliases:
+    - auth_grant_manager
+    - elhub_auth_grant_manager
+    - no.elhub.auth.auth-grant-manager
+    - auth-grant-manager
+  repositories:
+    - name: elhub/auth-grant-manager
+      path: /
+      provider: github
+      display_name: auth-grant-manager
+  tools:
+    - name: Source Code
+      category: code
+      url: https://github.com/elhub/auth-grant-manager
+    - name: TeamCity
+      category: continuous_integration
+      url: https://teamcity.elhub.cloud/project/Auth_AuthGrantManager?mode=builds#all-projects
+    - name: ArgoCD
+      category: deployment
+      url: https://argocd.prod1.elhub.cloud/applications/argocd/auth-grant-manager?view=tree&resource=
+      environment: elhub-prod1
+    - name: SonarQube
+      category: security_scans
+      url: https://sonar.elhub.cloud/project/overview?id=no.elhub.auth.auth-grant-manager
+  dependencies: []
+  alert_sources: []
+  properties: {}
