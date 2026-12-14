@@ -9,7 +9,8 @@ component:
   system: identity_access_management
   language: Kotlin
   description: |-
-    The Auth Grant Manager, the service behind Access API, manages and tracks user authorizations across Elhub applications, services and data processing activities.
+    The Auth Grant Manager, the service behind Access API, manages and tracks user authorizations
+    across Elhub applications, services and data processing activities.
   aliases:
     - auth_grant_manager
     - elhub_auth_grant_manager
