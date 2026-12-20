@@ -3,7 +3,7 @@ format.version = "1.1"
 
 [versions]
 auth-pdp-plugin = "8.10.7"
-arrow = "2.3.0.1"
+arrow = "2.4.0"
 cohort = "2.9.13"
 elhub-gradle = "1.1.2"
 elhub-jsonapi-wrapper = "0.6.22"
